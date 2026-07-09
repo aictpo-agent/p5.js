@@ -251,7 +251,16 @@ p5.prototype.loadStrings = function() {
     'GET',
     'text',
     function(data) {
-      var arr = data.match(/[^\r\n]+/g);
+      // Split on Unix/DOS/Mac line endings and keep empty lines (blank lines
+      // become empty strings) so the returned array has one entry per source
+      // line, matching Processing's loadStrings() behavior.
+      var arr = data.length > 0 ? data.split(/\r\n|\r|\n/) : [];
+      // A file ending with a line terminator should not produce a spurious
+      // trailing empty string (Processing stops at EOF), so drop one.
+      var endsWithNewline = /(\r\n|\r|\n)$/.test(data);
+      if (arr.length > 0 && arr[arr.length - 1] === '' && endsWithNewline) {
+        arr.pop();
+      }
       for (var k in arr) {
         ret[k] = arr[k];
       }

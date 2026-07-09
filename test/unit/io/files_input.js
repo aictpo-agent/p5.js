@@ -240,6 +240,18 @@ suite('Files', function() {
       });
     });
 
+    test('should include empty strings for empty lines', function() {
+      return new Promise(function(resolve, reject) {
+        myp5.loadStrings('unit/assets/empty_lines.txt', resolve, reject);
+      }).then(function(data) {
+        assert.isArray(data, 'Array passed to callback function');
+        assert.lengthOf(data, 6, 'length of data is 6');
+        assert.strictEqual(data[1], '', 'empty line preserved as ""');
+        assert.strictEqual(data[3], '', 'empty line preserved as ""');
+        assert.strictEqual(data[4], '', 'empty line preserved as ""');
+      });
+    });
+
     test('should call error callback function if provided', function() {
       return new Promise(function(resolve, reject) {
         myp5.loadStrings(
