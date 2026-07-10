@@ -248,6 +248,12 @@ if (typeof IS_MINIFIED !== 'undefined') {
   };
 
   const docCache = {};
+
+  // per-function cache of argument-type signatures that have already been
+  // validated. Repeated calls with the same sequence of argument types are
+  // redundant to re-score, and — when they produce a friendly error — re-log,
+  // which floods the console on every frame of a sketch. See HOME-133.
+  const cachedTypeSignatures = {};
   const builtinTypes = [
     'null',
     'number',
@@ -657,6 +663,24 @@ if (typeof IS_MINIFIED !== 'undefined') {
     let argCount = args.length;
     // '== null' checks for 'null' and typeof 'undefined'
     while (argCount > 0 && args[argCount - 1] == null) argCount--;
+
+    // Skip functions that have already been validated with the same sequence
+    // of argument types. Re-scoring them is redundant, and re-logging a
+    // friendly error every frame floods the console (see HOME-133). This is
+    // disabled while `_throwValidationErrors` is set (test mode), where every
+    // call is expected to throw rather than log.
+    if (!p5._throwValidationErrors) {
+      const seenSignatures =
+        cachedTypeSignatures[func] || (cachedTypeSignatures[func] = new Set());
+      let signature = `${argCount}`;
+      for (let i = 0; i < argCount; i++) {
+        signature += `:${getType(args[i])}`;
+      }
+      if (seenSignatures.has(signature)) {
+        return; // already scored/reported this argument-type sequence
+      }
+      seenSignatures.add(signature);
+    }
 
     // find the overload with the best score
     let minScore = 99999;

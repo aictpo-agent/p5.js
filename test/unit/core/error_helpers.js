@@ -172,6 +172,47 @@ suite('Error Helpers', function() {
     });
   });
 
+  suite('validateParameters: caching', function() {
+    // These tests exercise the friendly-error logging path, which is only
+    // active when validation errors are not being thrown. See HOME-133.
+    var prevThrow;
+    setup(function() {
+      prevThrow = p5._throwValidationErrors;
+      p5._throwValidationErrors = false;
+    });
+    teardown(function() {
+      p5._throwValidationErrors = prevThrow;
+    });
+
+    test('repeated bad call logs only once', function() {
+      var spy = sinon.spy(console, 'log');
+      try {
+        p5._validateParameters('color', ['I', 'am', 'bad']);
+        var afterFirst = spy.callCount;
+        p5._validateParameters('color', ['so', 'am', 'I']);
+        assert.isAbove(afterFirst, 0, 'first bad call should log');
+        assert.equal(
+          spy.callCount,
+          afterFirst,
+          'repeated identical-type bad call should not log again'
+        );
+      } finally {
+        spy.restore();
+      }
+    });
+
+    test('repeated valid call stays silent', function() {
+      var spy = sinon.spy(console, 'log');
+      try {
+        p5._validateParameters('ambientLight', [myp5.color(255, 204, 0)]);
+        p5._validateParameters('ambientLight', [myp5.color(0, 0, 0)]);
+        assert.equal(spy.callCount, 0, 'valid calls should not log');
+      } finally {
+        spy.restore();
+      }
+    });
+  });
+
   suite('helpForMisusedAtTopLevelCode', function() {
     var help = function(msg) {
       var log = [];
