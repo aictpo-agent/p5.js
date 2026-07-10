@@ -545,6 +545,12 @@ suite('p5.Camera', function() {
         myCam.ortho();
         assert.deepEqual(myCam.cameraType, 'custom');
       });
+
+      test('ortho() stores the passed near and far clip values', function() {
+        myCam.ortho(-200, 200, -200, 200, -400, 400);
+        assert.strictEqual(myCam.cameraNear, -400);
+        assert.strictEqual(myCam.cameraFar, 400);
+      });
     });
     suite('perspective()', function() {
       test('perspective() sets renderer uPMatrix', function() {
@@ -593,7 +599,7 @@ suite('p5.Camera', function() {
         /* eslint-disable indent */
         var expectedMatrix = new Float32Array([
           -2,  0,  0,  0,
-           0, -2,  0,  0,
+           0,  2,  0,  0,
            0,  0, -0, -1,
            0,  0,  2,  0
         ]);
@@ -605,11 +611,14 @@ suite('p5.Camera', function() {
       });
 
       test('frustum() with no parameters specified (sets default)', function() {
+        // the default frustum now matches the default perspective() projection,
+        // so a no-arg frustum() renders the same as the default camera
+        // (previously it produced a degenerate, all-zero matrix).
         var expectedMatrix = new Float32Array([
-          0, 0,  0,  0,
-          0, 0,  0,  0,
-          0, 0, -1, -1,
-          0, 0, -0,  0
+          1.7320507764816284, 0, 0, 0,
+          0, -1.7320507764816284, 0, 0,
+          0, 0, -1.0202020406723022, -1,
+          0, 0, -17.49546241760254, 0
         ]);
 
         myCam.frustum();
@@ -621,6 +630,20 @@ suite('p5.Camera', function() {
         myCam.frustum(-1, 1, -1, 1, -2, 2);
         assert.deepEqual(myCam.cameraType, 'custom');
       });
+
+      test('frustum() stores the passed near and far clip values', function() {
+        myCam.frustum(-0.1, 0.1, -0.1, 0.1, 0.1, 200);
+        assert.strictEqual(myCam.cameraNear, 0.1);
+        assert.strictEqual(myCam.cameraFar, 200);
+      });
+
+      test('frustum() with no parameters produces a non-degenerate matrix',
+        function() {
+          myCam.frustum();
+          // the x/y scale terms must be non-zero, otherwise the scene collapses
+          assert.notStrictEqual(myCam.projMatrix.mat4[0], 0);
+          assert.notStrictEqual(myCam.projMatrix.mat4[5], 0);
+        });
     });
   });
 
