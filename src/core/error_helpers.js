@@ -51,6 +51,7 @@ const typeColors = ['#2D7BB6', '#EE9900', '#4DB200', '#C83C00'];
 
 if (typeof IS_MINIFIED !== 'undefined') {
   p5._validateParameters = p5._friendlyFileLoadError = p5._friendlyError = () => {};
+  p5._clearValidateParamsCache = () => {};
 } else {
   let doFriendlyWelcome = false; // TEMP until we get it all working LM
   // for parameter validation
@@ -627,6 +628,87 @@ if (typeof IS_MINIFIED !== 'undefined') {
     }
   };
 
+  // -- validateParameters() argument-type cache --
+  // Repeated calls (e.g. from inside draw()) with the same sequence of
+  // argument types otherwise re-score every overload and re-log the same
+  // Friendly Error on every frame, slowing the sketch down and flooding the
+  // console. We remember the argument-type sequences we have already
+  // validated in a per-function tree and skip both the scoring and the
+  // duplicate report when a sequence repeats.
+
+  // Reverse lookup from a constant's value to its name, so that a constant
+  // argument is keyed by its value: e.g. a mode constant must not collide
+  // with an ordinary primitive of the same typeof.
+  const constantsReverseMap = {};
+  for (const constName in constants) {
+    constantsReverseMap[constants[constName]] = constName;
+  }
+
+  // Build a cache key for a single argument that captures every property
+  // scoreOverload()/testParamType() can test on a value: typeof, numeric-ness
+  // (incl. numeric strings), integer-ness, array element types, class identity
+  // and constant membership. Two arguments sharing a key therefore always
+  // score identically, so caching can never hide a genuine error.
+  const argTypeKey = value => {
+    if (value === null || value === undefined) {
+      return 'null';
+    }
+    if (value instanceof Array) {
+      return `array[${value.map(argTypeKey).join(',')}]`;
+    }
+    const type = typeof value;
+    if (type === 'object' || type === 'function') {
+      return `object:${value.constructor ? value.constructor.name : 'Object'}`;
+    }
+    // primitive: key a constant by its value so it stays distinct from an
+    // ordinary primitive that happens to share the same typeof.
+    if (constantsReverseMap.hasOwnProperty(value)) {
+      return `constant:${value}`;
+    }
+    if (type === 'number') {
+      return Number(value) === Math.floor(value)
+        ? 'number:int'
+        : 'number:float';
+    }
+    if (type === 'string') {
+      // numeric strings pass the `number` check in testParamType, so they must
+      // be keyed apart from ordinary strings.
+      if (isNumber(value)) {
+        return Number(value) === Math.floor(value)
+          ? 'string:int'
+          : 'string:float';
+      }
+      return 'string';
+    }
+    return type;
+  };
+
+  // per-function tree of argument-type sequences already validated
+  let validatedArgTypes = {};
+
+  // walk the tree (creating nodes as needed) to the leaf for this call's
+  // argument types and return that leaf node
+  const buildArgTypeCache = (func, args) => {
+    let node = validatedArgTypes[func] || (validatedArgTypes[func] = {});
+    for (let i = 0; i < args.length; i++) {
+      const key = argTypeKey(args[i]);
+      node = node[key] || (node[key] = {});
+    }
+    return node;
+  };
+
+  /**
+   * Clears the cache of already-validated argument-type sequences, so that
+   * every subsequent call is validated (and reported) again. Exposed mainly so
+   * that the unit tests can reset FES state between cases.
+   *
+   * @method _clearValidateParamsCache
+   * @private
+   */
+  p5._clearValidateParamsCache = function clearValidateParamsCache() {
+    validatedArgTypes = {};
+  };
+
   /**
    * Validates parameters
    * param  {String}               func    the name of the function
@@ -647,6 +729,20 @@ if (typeof IS_MINIFIED !== 'undefined') {
   p5._validateParameters = function validateParameters(func, args) {
     if (p5.disableFriendlyErrors) {
       return; // skip FES
+    }
+
+    // Skip the argument-type cache when the caller wants an exception on every
+    // invalid call (used by the test suite via p5._throwValidationErrors); in
+    // that mode there is no console to flood and each call must be validated.
+    // Otherwise, if this exact sequence of argument types has already been
+    // validated, skip the (repeated) scoring and reporting. This is what stops
+    // a wrong-arg call inside draw() from flooding the console every frame.
+    if (!p5._throwValidationErrors) {
+      const cacheNode = buildArgTypeCache(func, args);
+      if (cacheNode.seen) {
+        return; // already validated this sequence of argument types
+      }
+      cacheNode.seen = true;
     }
 
     // lookup the docs in the 'data.json' file

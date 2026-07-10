@@ -172,6 +172,109 @@ suite('Error Helpers', function() {
     });
   });
 
+  // Repeated calls with an already-seen sequence of argument types should be
+  // validated (and reported) only once, to avoid re-scoring on every frame and
+  // flooding the console (HOME-202). These cases run with friendly errors
+  // reported to the console rather than thrown, mirroring a real sketch.
+  suite('validateParameters: argument-type cache', function() {
+    var prevThrow;
+
+    setup(function() {
+      // In the minified build the FES is stripped to no-ops (p5.ValidationError
+      // is absent), so there is nothing to report or cache — skip these cases.
+      if (!p5.ValidationError) {
+        this.skip();
+      }
+      prevThrow = p5._throwValidationErrors;
+      p5._throwValidationErrors = false;
+      p5._clearValidateParamsCache();
+    });
+
+    teardown(function() {
+      p5._throwValidationErrors = prevThrow;
+      p5._clearValidateParamsCache();
+    });
+
+    // run `fn` while counting console.log() calls
+    var countLogs = function(fn) {
+      var original = console.log;
+      var count = 0;
+      console.log = function() {
+        count++;
+      };
+      try {
+        fn();
+      } finally {
+        console.log = original;
+      }
+      return count;
+    };
+
+    test('repeated identical invalid call is reported only once', function() {
+      var first = countLogs(function() {
+        p5._validateParameters('color', ['r', 'g', 'b']);
+      });
+      assert.isAbove(first, 0, 'first invalid call should be reported');
+
+      var repeats = countLogs(function() {
+        for (var i = 0; i < 5; i++) {
+          p5._validateParameters('color', ['r', 'g', 'b']);
+        }
+      });
+      assert.equal(
+        repeats,
+        0,
+        'repeated identical invalid calls should not be reported again'
+      );
+    });
+
+    test('clearing the cache re-enables reporting', function() {
+      var first = countLogs(function() {
+        p5._validateParameters('color', ['r', 'g', 'b']);
+      });
+      assert.isAbove(first, 0);
+
+      var suppressed = countLogs(function() {
+        p5._validateParameters('color', ['r', 'g', 'b']);
+      });
+      assert.equal(suppressed, 0, 'second identical call is suppressed');
+
+      p5._clearValidateParamsCache();
+      var again = countLogs(function() {
+        p5._validateParameters('color', ['r', 'g', 'b']);
+      });
+      assert.isAbove(again, 0, 'after clearing the cache it is reported again');
+    });
+
+    test('array vs flat arguments are cached independently', function() {
+      var asArray = countLogs(function() {
+        // one array argument with invalid element types
+        p5._validateParameters('color', [['r', 'g', 'b']]);
+      });
+      assert.isAbove(asArray, 0);
+
+      // three flat string arguments is a different type sequence and must not
+      // be suppressed by the array call above
+      var asFlat = countLogs(function() {
+        p5._validateParameters('color', ['r', 'g', 'b']);
+      });
+      assert.isAbove(
+        asFlat,
+        0,
+        'a differently-shaped call must not be suppressed by the cache'
+      );
+    });
+
+    test('a valid repeated call stays silent', function() {
+      var logs = countLogs(function() {
+        for (var i = 0; i < 5; i++) {
+          p5._validateParameters('color', [255, 204, 0]);
+        }
+      });
+      assert.equal(logs, 0, 'valid calls should never be reported');
+    });
+  });
+
   suite('helpForMisusedAtTopLevelCode', function() {
     var help = function(msg) {
       var log = [];
