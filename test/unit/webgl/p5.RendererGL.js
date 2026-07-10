@@ -286,6 +286,73 @@ suite('p5.RendererGL', function() {
     });
   });
 
+  suite('tint() in WEBGL', function() {
+    var makeWhiteImage = function() {
+      var img = myp5.createImage(50, 50);
+      img.loadPixels();
+      for (var i = 0; i < img.pixels.length; i++) {
+        img.pixels[i] = 255;
+      }
+      img.updatePixels();
+      return img;
+    };
+
+    test('tint() modulates the texture color', function(done) {
+      myp5.createCanvas(50, 50, myp5.WEBGL);
+      myp5.background(0);
+      myp5.noStroke();
+      var img = makeWhiteImage();
+      myp5.tint(255, 0, 0);
+      myp5.image(
+        img,
+        -myp5.width / 2,
+        -myp5.height / 2,
+        myp5.width,
+        myp5.height
+      );
+      var c = myp5.get(25, 25);
+      assert.deepEqual([c[0], c[1], c[2], c[3]], [255, 0, 0, 255]);
+      done();
+    });
+
+    test('tint() alpha reduces opacity over the background', function(done) {
+      myp5.createCanvas(50, 50, myp5.WEBGL);
+      myp5.background(0);
+      myp5.noStroke();
+      var img = makeWhiteImage();
+      myp5.tint(255, 255, 255, 128);
+      myp5.image(
+        img,
+        -myp5.width / 2,
+        -myp5.height / 2,
+        myp5.width,
+        myp5.height
+      );
+      var c = myp5.get(25, 25);
+      // white texture at ~50% alpha blended over black background
+      assert.isTrue(c[0] > 100 && c[0] < 160);
+      assert.deepEqual([c[0], c[1], c[2]], [c[0], c[0], c[0]]);
+      done();
+    });
+
+    test('default (no tint) renders the texture at full color', function(done) {
+      myp5.createCanvas(50, 50, myp5.WEBGL);
+      myp5.background(0);
+      myp5.noStroke();
+      var img = makeWhiteImage();
+      myp5.image(
+        img,
+        -myp5.width / 2,
+        -myp5.height / 2,
+        myp5.width,
+        myp5.height
+      );
+      var c = myp5.get(25, 25);
+      assert.deepEqual([c[0], c[1], c[2], c[3]], [255, 255, 255, 255]);
+      done();
+    });
+  });
+
   suite('BufferDef', function() {
     test('render buffer properties are correctly set', function(done) {
       var renderer = myp5.createCanvas(10, 10, myp5.WEBGL);
