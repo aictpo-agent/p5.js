@@ -60,79 +60,43 @@ p5.RendererGL.prototype.createBuffers = function(gId, obj) {
   geometry.numberOfItems = obj.faces.length * 3;
   geometry.lineVertexCount = obj.lineVertices.length;
 
-  var strokeShader = this._getRetainedStrokeShader();
-  strokeShader.bindShader();
+  // Buffer creation is driven by the geometry's own data, NOT by whichever
+  // shader happens to be current when the geometry is first cached. Creating
+  // buffers based on the current shader's attributes means a geometry cached
+  // while a shader lacking (e.g.) aNormal/aTexCoord is active would never get
+  // a normal/uv buffer, and would then render incorrectly once a shader that
+  // does use those attributes draws it. See HOME-200. Attributes are enabled
+  // per-draw in drawBuffers(), against the shader actually in use there.
 
-  // initialize the stroke shader's 'aPosition' buffer, if used
-  if (strokeShader.attributes.aPosition) {
-    geometry.lineVertexBuffer = gl.createBuffer();
+  // stroke line vertex positions
+  geometry.lineVertexBuffer = gl.createBuffer();
+  this._bindBuffer(
+    geometry.lineVertexBuffer,
+    gl.ARRAY_BUFFER,
+    this._flatten(obj.lineVertices),
+    Float32Array,
+    gl.STATIC_DRAW
+  );
 
-    this._bindBuffer(
-      geometry.lineVertexBuffer,
-      gl.ARRAY_BUFFER,
-      this._flatten(obj.lineVertices),
-      Float32Array,
-      gl.STATIC_DRAW
-    );
+  // stroke line directions
+  geometry.lineNormalBuffer = gl.createBuffer();
+  this._bindBuffer(
+    geometry.lineNormalBuffer,
+    gl.ARRAY_BUFFER,
+    this._flatten(obj.lineNormals),
+    Float32Array,
+    gl.STATIC_DRAW
+  );
 
-    strokeShader.enableAttrib(
-      strokeShader.attributes.aPosition.location,
-      3,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-  }
-
-  // initialize the stroke shader's 'aDirection' buffer, if used
-  if (strokeShader.attributes.aDirection) {
-    geometry.lineNormalBuffer = gl.createBuffer();
-
-    this._bindBuffer(
-      geometry.lineNormalBuffer,
-      gl.ARRAY_BUFFER,
-      this._flatten(obj.lineNormals),
-      Float32Array,
-      gl.STATIC_DRAW
-    );
-
-    strokeShader.enableAttrib(
-      strokeShader.attributes.aDirection.location,
-      4,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-  }
-  strokeShader.unbindShader();
-
-  var fillShader = this._getRetainedFillShader();
-  fillShader.bindShader();
-
-  // initialize the fill shader's 'aPosition' buffer, if used
-  if (fillShader.attributes.aPosition) {
-    geometry.vertexBuffer = gl.createBuffer();
-
-    // allocate space for vertex positions
-    this._bindBuffer(
-      geometry.vertexBuffer,
-      gl.ARRAY_BUFFER,
-      this._vToNArray(obj.vertices),
-      Float32Array,
-      gl.STATIC_DRAW
-    );
-
-    fillShader.enableAttrib(
-      fillShader.attributes.aPosition.location,
-      3,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-  }
+  // fill vertex positions
+  geometry.vertexBuffer = gl.createBuffer();
+  this._bindBuffer(
+    geometry.vertexBuffer,
+    gl.ARRAY_BUFFER,
+    this._vToNArray(obj.vertices),
+    Float32Array,
+    gl.STATIC_DRAW
+  );
 
   // allocate space for faces
   geometry.indexBuffer = gl.createBuffer();
@@ -144,52 +108,26 @@ p5.RendererGL.prototype.createBuffers = function(gId, obj) {
     gl.STATIC_DRAW
   );
 
-  // initialize the fill shader's 'aNormal' buffer, if used
-  if (fillShader.attributes.aNormal) {
-    geometry.normalBuffer = gl.createBuffer();
+  // fill vertex normals
+  geometry.normalBuffer = gl.createBuffer();
+  this._bindBuffer(
+    geometry.normalBuffer,
+    gl.ARRAY_BUFFER,
+    this._vToNArray(obj.vertexNormals),
+    Float32Array,
+    gl.STATIC_DRAW
+  );
 
-    // allocate space for normals
-    this._bindBuffer(
-      geometry.normalBuffer,
-      gl.ARRAY_BUFFER,
-      this._vToNArray(obj.vertexNormals),
-      Float32Array,
-      gl.STATIC_DRAW
-    );
+  // fill texture coordinates
+  geometry.uvBuffer = gl.createBuffer();
+  this._bindBuffer(
+    geometry.uvBuffer,
+    gl.ARRAY_BUFFER,
+    this._flatten(obj.uvs),
+    Float32Array,
+    gl.STATIC_DRAW
+  );
 
-    fillShader.enableAttrib(
-      fillShader.attributes.aNormal.location,
-      3,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-  }
-
-  // initialize the fill shader's 'aTexCoord' buffer, if used
-  if (fillShader.attributes.aTexCoord) {
-    geometry.uvBuffer = gl.createBuffer();
-
-    // tex coords
-    this._bindBuffer(
-      geometry.uvBuffer,
-      gl.ARRAY_BUFFER,
-      this._flatten(obj.uvs),
-      Float32Array,
-      gl.STATIC_DRAW
-    );
-
-    fillShader.enableAttrib(
-      fillShader.attributes.aTexCoord.location,
-      2,
-      gl.FLOAT,
-      false,
-      0,
-      0
-    );
-  }
-  fillShader.unbindShader();
   return geometry;
 };
 
@@ -208,7 +146,7 @@ p5.RendererGL.prototype.drawBuffers = function(gId) {
     this._setStrokeUniforms(strokeShader);
 
     // bind the stroke shader's 'aPosition' buffer
-    if (geometry.lineVertexBuffer) {
+    if (geometry.lineVertexBuffer && strokeShader.attributes.aPosition) {
       this._bindBuffer(geometry.lineVertexBuffer, gl.ARRAY_BUFFER);
       strokeShader.enableAttrib(
         strokeShader.attributes.aPosition.location,
@@ -221,7 +159,7 @@ p5.RendererGL.prototype.drawBuffers = function(gId) {
     }
 
     // bind the stroke shader's 'aDirection' buffer
-    if (geometry.lineNormalBuffer) {
+    if (geometry.lineNormalBuffer && strokeShader.attributes.aDirection) {
       this._bindBuffer(geometry.lineNormalBuffer, gl.ARRAY_BUFFER);
       strokeShader.enableAttrib(
         strokeShader.attributes.aDirection.location,
@@ -243,7 +181,7 @@ p5.RendererGL.prototype.drawBuffers = function(gId) {
     this._setFillUniforms(fillShader);
 
     // bind the fill shader's 'aPosition' buffer
-    if (geometry.vertexBuffer) {
+    if (geometry.vertexBuffer && fillShader.attributes.aPosition) {
       //vertex position buffer
       this._bindBuffer(geometry.vertexBuffer, gl.ARRAY_BUFFER);
       fillShader.enableAttrib(
@@ -262,7 +200,7 @@ p5.RendererGL.prototype.drawBuffers = function(gId) {
     }
 
     // bind the fill shader's 'aNormal' buffer
-    if (geometry.normalBuffer) {
+    if (geometry.normalBuffer && fillShader.attributes.aNormal) {
       this._bindBuffer(geometry.normalBuffer, gl.ARRAY_BUFFER);
       fillShader.enableAttrib(
         fillShader.attributes.aNormal.location,
@@ -275,7 +213,7 @@ p5.RendererGL.prototype.drawBuffers = function(gId) {
     }
 
     // bind the fill shader's 'aTexCoord' buffer
-    if (geometry.uvBuffer) {
+    if (geometry.uvBuffer && fillShader.attributes.aTexCoord) {
       // uv buffer
       this._bindBuffer(geometry.uvBuffer, gl.ARRAY_BUFFER);
       fillShader.enableAttrib(

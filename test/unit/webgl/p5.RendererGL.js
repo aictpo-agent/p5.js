@@ -285,4 +285,39 @@ suite('p5.RendererGL', function() {
       done();
     });
   });
+
+  suite('createBuffers', function() {
+    test('caches all render buffers regardless of active shader', function(done) {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+
+      // A custom shader that only declares aPosition (no aNormal / aTexCoord).
+      var positionOnlyShader = myp5.createShader(
+        'attribute vec3 aPosition;' +
+          'void main() { gl_Position = vec4(aPosition, 1.0); }',
+        'void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); }'
+      );
+
+      // Cache a geometry while the minimal shader is the current shader.
+      myp5.shader(positionOnlyShader);
+      myp5.noStroke();
+      myp5.sphere(50);
+
+      // The cached geometry must have every render buffer created from the
+      // geometry's own data — not just the attributes the active shader used.
+      // Before the fix, normalBuffer/uvBuffer were never created here, so a
+      // subsequent lighting/fill shader drawing the same cached geometry would
+      // render incorrectly (HOME-200).
+      var gHash = myp5._renderer.gHash;
+      var keys = Object.keys(gHash);
+      assert.isAbove(keys.length, 0, 'no geometry was cached');
+      keys.forEach(function(gId) {
+        var geometry = gHash[gId];
+        assert.isOk(geometry.vertexBuffer, 'missing vertexBuffer');
+        assert.isOk(geometry.normalBuffer, 'missing normalBuffer');
+        assert.isOk(geometry.uvBuffer, 'missing uvBuffer');
+        assert.isOk(geometry.indexBuffer, 'missing indexBuffer');
+      });
+      done();
+    });
+  });
 });
