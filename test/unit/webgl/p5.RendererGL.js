@@ -231,6 +231,53 @@ suite('p5.RendererGL', function() {
     });
   });
 
+  suite('beginShape() in WEBGL mode', function() {
+    test('concave custom shapes fill without spilling over the notch', function(done) {
+      // Regression test for a concave "C" polygon. The default immediate-mode
+      // fill used a TRIANGLE_FAN, which only fills convex polygons correctly and
+      // bled fill across the concave notch. It must now be tessellated so the
+      // notch stays background-colored.
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.background(0);
+      myp5.fill(255, 0, 0);
+      myp5.noStroke();
+      myp5.translate(-myp5.width / 2, -myp5.height / 2);
+      myp5.beginShape();
+      myp5.vertex(20, 20);
+      myp5.vertex(80, 20);
+      myp5.vertex(80, 40);
+      myp5.vertex(40, 40);
+      myp5.vertex(40, 60);
+      myp5.vertex(80, 60);
+      myp5.vertex(80, 80);
+      myp5.vertex(20, 80);
+      myp5.endShape(myp5.CLOSE);
+      // inside the concave notch -> stays background (black), not filled
+      assert.deepEqual([0, 0, 0, 255], Array.from(myp5.get(60, 50)));
+      // inside the top arm -> filled (red)
+      assert.deepEqual([255, 0, 0, 255], Array.from(myp5.get(50, 30)));
+      // inside the left spine -> filled (red)
+      assert.deepEqual([255, 0, 0, 255], Array.from(myp5.get(30, 50)));
+      done();
+    });
+
+    test('convex custom shapes are still filled', function(done) {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.background(0);
+      myp5.fill(255, 0, 0);
+      myp5.noStroke();
+      myp5.translate(-myp5.width / 2, -myp5.height / 2);
+      myp5.beginShape();
+      myp5.vertex(20, 20);
+      myp5.vertex(80, 20);
+      myp5.vertex(80, 80);
+      myp5.vertex(20, 80);
+      myp5.endShape(myp5.CLOSE);
+      assert.deepEqual([255, 0, 0, 255], Array.from(myp5.get(50, 50)));
+      done();
+    });
+  });
+
   suite('blendMode()', function() {
     var testBlend = function(mode, intended) {
       myp5.blendMode(mode);
