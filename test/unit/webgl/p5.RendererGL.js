@@ -23,6 +23,25 @@ suite('p5.RendererGL', function() {
     });
   });
 
+  suite('default context attributes', function() {
+    test('alpha defaults to false', function() {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      assert.strictEqual(
+        myp5._renderer.drawingContext.getContextAttributes().alpha,
+        false
+      );
+    });
+
+    test("setAttributes('alpha', true) restores a transparent canvas", function() {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.setAttributes('alpha', true);
+      assert.strictEqual(
+        myp5._renderer.drawingContext.getContextAttributes().alpha,
+        true
+      );
+    });
+  });
+
   suite('default stroke shader', function() {
     test('check activate and deactivating fill and stroke', function(done) {
       myp5.noStroke();
