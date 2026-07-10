@@ -61,18 +61,19 @@ p5.RendererGL.prototype.vertex = function(x, y) {
   // are rendered.)
   if (this.immediateMode.shapeMode === constants.QUADS) {
     // A finished quad turned into triangles should leave 6 vertices in the
-    // buffer:
-    // 0--2     0--2   3
-    // |  | --> | /  / |
-    // 1--3     1   4--5
+    // buffer. QUADS lists vertices around the perimeter, so both triangles are
+    // fanned from the first vertex, giving buffer order v0,v1,v2, v0,v2,v3:
+    // 0--1     0--1  3
+    // |  | --> | /  /|
+    // 3--2     2  5--4
     // When vertex index 3 is being added, add the necessary duplicates.
     if (this.immediateMode.geometry.vertices.length % 6 === 3) {
       for (const key in immediateBufferStrides) {
         const stride = immediateBufferStrides[key];
         const buffer = this.immediateMode.geometry[key];
         buffer.push(
-          ...buffer.slice(buffer.length - stride, buffer.length),
-          ...buffer.slice(buffer.length - 2 * stride, buffer.length - stride)
+          ...buffer.slice(buffer.length - 3 * stride, buffer.length - 2 * stride),
+          ...buffer.slice(buffer.length - stride, buffer.length)
         );
       }
     }
@@ -265,13 +266,15 @@ p5.RendererGL.prototype._calculateEdges = function(
       }
       break;
     case constants.QUADS:
-      // Quads have been broken up into two triangles by `vertex()`:
-      // 0---2  3
+      // Quads have been broken up into two triangles fanned from the first
+      // vertex by `vertex()`, giving buffer order v0,v1,v2, v0,v2,v3:
+      // 0---1  3
       // | /  / |
-      // 1  4---5
+      // 2  5---4
+      // The four perimeter edges are v0-v1, v1-v2, v2-v3 and v3-v0.
       for (i = 0; i < verts.length - 5; i += 6) {
         res.push([i, i + 1]);
-        res.push([i, i + 2]);
+        res.push([i + 1, i + 2]);
         res.push([i + 4, i + 5]);
         res.push([i + 3, i + 5]);
       }
