@@ -25,8 +25,9 @@ void main(void) {
   // Calculating final color as result of all lights (plus emissive term).
 
   gl_FragColor = isTexture ? texture2D(uSampler, vTexCoord) * (uTint / vec4(255, 255, 255, 255)) : uMaterialColor;
-  gl_FragColor.rgb = diffuse * gl_FragColor.rgb + 
-                    vAmbientColor * uAmbientMatColor.rgb + 
-                    specular * uSpecularMatColor.rgb + 
+  gl_FragColor.rgb = diffuse * gl_FragColor.rgb +
+                    vAmbientColor * uAmbientMatColor.rgb +
+                    specular * uSpecularMatColor.rgb +
                     uEmissiveMatColor.rgb;
+  gl_FragColor.rgb *= gl_FragColor.a;
 }

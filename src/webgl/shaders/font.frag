@@ -212,4 +212,5 @@ void main() {
   float cover = min(abs(coverage.x), abs(coverage.y));
   gl_FragColor = uMaterialColor;
   gl_FragColor.a *= saturate(max(antialias, cover));
+  gl_FragColor.rgb *= gl_FragColor.a;
 }

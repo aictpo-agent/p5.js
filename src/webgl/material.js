@@ -1083,18 +1083,22 @@ p5.RendererGL.prototype._applyBlendMode = function() {
     return;
   }
   const gl = this.GL;
+  // Fragment shaders output premultiplied-alpha colors (rgb already scaled by
+  // alpha), so the source factor is ONE rather than SRC_ALPHA — the alpha was
+  // already applied in the shader. This composites transparency the same way
+  // 2D mode / CSS does. See issues #5195, #5451.
   switch (this.curBlendMode) {
     case constants.BLEND:
       gl.blendEquation(gl.FUNC_ADD);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       break;
     case constants.ADD:
       gl.blendEquation(gl.FUNC_ADD);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.blendFunc(gl.ONE, gl.ONE);
       break;
     case constants.REMOVE:
       gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);
-      gl.blendFunc(gl.SRC_ALPHA, gl.DST_ALPHA);
+      gl.blendFunc(gl.ONE, gl.DST_ALPHA);
       break;
     case constants.MULTIPLY:
       gl.blendEquationSeparate(gl.FUNC_ADD, gl.FUNC_ADD);
@@ -1124,7 +1128,7 @@ p5.RendererGL.prototype._applyBlendMode = function() {
       break;
     case constants.SUBTRACT:
       gl.blendEquationSeparate(gl.FUNC_REVERSE_SUBTRACT, gl.FUNC_ADD);
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+      gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
       break;
     case constants.DARKEST:
       if (this.blendExt) {

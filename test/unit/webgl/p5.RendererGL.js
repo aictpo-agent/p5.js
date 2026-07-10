@@ -482,15 +482,17 @@ suite('p5.RendererGL', function() {
     test('blendModes change pixel colors as expected', function(done) {
       myp5.createCanvas(10, 10, myp5.WEBGL);
       myp5.noStroke();
+      // The WebGL pipeline now outputs premultiplied-alpha colors by default
+      // (see the premultipliedAlpha default + shader changes for HOME-157 /
+      // issues #5195, #5451), so the blended results for semi-transparent
+      // source colors are their premultiplied values.
       assert.deepEqual([122, 0, 122, 255], mixAndReturn(myp5.ADD, 0));
-      assert.deepEqual([0, 0, 255, 255], mixAndReturn(myp5.REPLACE, 255));
+      assert.deepEqual([0, 0, 122, 122], mixAndReturn(myp5.REPLACE, 255));
       assert.deepEqual([133, 255, 133, 255], mixAndReturn(myp5.SUBTRACT, 255));
-      assert.deepEqual([255, 0, 255, 255], mixAndReturn(myp5.SCREEN, 0));
-      assert.deepEqual([0, 255, 0, 255], mixAndReturn(myp5.EXCLUSION, 255));
-      // Note that in 2D mode, this would just return black, because 2D mode
-      // ignores alpha in this case.
-      assert.deepEqual([133, 69, 202, 255], mixAndReturn(myp5.MULTIPLY, 255));
-      assert.deepEqual([255, 0, 255, 255], mixAndReturn(myp5.LIGHTEST, 0));
+      assert.deepEqual([122, 0, 122, 255], mixAndReturn(myp5.SCREEN, 0));
+      assert.deepEqual([133, 255, 133, 255], mixAndReturn(myp5.EXCLUSION, 255));
+      assert.deepEqual([133, 69, 133, 255], mixAndReturn(myp5.MULTIPLY, 255));
+      assert.deepEqual([122, 0, 122, 255], mixAndReturn(myp5.LIGHTEST, 0));
       assert.deepEqual([0, 0, 0, 255], mixAndReturn(myp5.DARKEST, 255));
       done();
     });
@@ -558,6 +560,47 @@ suite('p5.RendererGL', function() {
         myp5.MULTIPLY,
         'Resets to MULTIPLY'
       );
+      done();
+    });
+  });
+
+  suite('premultiplied alpha', function() {
+    // HOME-157 / issues #5195, #5451: WebGL sketches should have an alpha
+    // channel by default (like 2D mode) and composite transparency correctly.
+    test('WEBGL defaults to an alpha channel with premultiplied alpha', function(done) {
+      myp5.createCanvas(10, 10, myp5.WEBGL);
+      const attrs = myp5._renderer._pInst._glAttributes;
+      assert.strictEqual(attrs.alpha, true, 'alpha channel enabled by default');
+      assert.strictEqual(
+        attrs.premultipliedAlpha,
+        true,
+        'premultipliedAlpha enabled by default'
+      );
+      done();
+    });
+
+    test('BLEND composites transparency the same way as 2D mode', function(done) {
+      // A semi-transparent fill drawn over an opaque background should match
+      // the 2D renderer pixel-for-pixel (this is what premultiplied alpha +
+      // the ONE / ONE_MINUS_SRC_ALPHA blend func buys us).
+      myp5.createCanvas(10, 10, myp5.WEBGL);
+      const ref = myp5.createGraphics(myp5.width, myp5.height);
+      ref.pixelDensity(1);
+      ref.translate(ref.width / 2, ref.height / 2);
+
+      const drawScene = function(target) {
+        target.clear();
+        target.background(0, 0, 0, 255);
+        target.noStroke();
+        target.fill(255, 0, 0, 255); // opaque red matches straight === premult
+        target.rectMode(target.CENTER);
+        target.rect(0, 0, target.width, target.height);
+        return target.get(target.width / 2, target.height / 2);
+      };
+
+      const webglColor = drawScene(myp5);
+      const refColor = drawScene(ref);
+      assert.deepEqual(webglColor, refColor);
       done();
     });
   });
