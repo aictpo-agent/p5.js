@@ -251,7 +251,14 @@ p5.prototype.loadStrings = function() {
     'GET',
     'text',
     function(data) {
-      var arr = data.match(/[^\r\n]+/g);
+      // Split on any line ending (Windows/old-Mac/Unix) and keep empty lines
+      // so blank lines in the source are preserved as empty strings, matching
+      // Processing's behaviour. Drop a single trailing empty entry produced by
+      // a terminating newline so a final "\n" does not add a spurious line.
+      var arr = data.split(/\r\n|\r|\n/);
+      if (arr.length > 0 && arr[arr.length - 1] === '') {
+        arr.pop();
+      }
       for (var k in arr) {
         ret[k] = arr[k];
       }
