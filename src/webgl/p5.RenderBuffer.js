@@ -58,6 +58,18 @@ p5.RenderBuffer.prototype._prepareBuffer = function(geometry, shader) {
     }
     // enable the attribute
     shader.enableAttrib(attr, this.size);
+  } else {
+    const loc = attr.location;
+    if (loc === -1 || !this._renderer.registerEnabled.has(loc)) {
+      return;
+    }
+    // Disable the vertex attribute array for this location if it is still
+    // enabled from a previous draw, so the GPU doesn't read stale data that
+    // has too few vertices for the current geometry (fixes disappearing
+    // objects on strict WebGL drivers such as some Android devices).
+    gl.disableVertexAttribArray(loc);
+    attr.enabled = false;
+    this._renderer.registerEnabled.delete(loc);
   }
 };
 

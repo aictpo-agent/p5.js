@@ -1402,4 +1402,46 @@ suite('p5.RendererGL', function() {
       done();
     });
   });
+
+  suite('unused vertex attributes', function() {
+    test('disables attribute arrays that lack data for the geometry', function(done) {
+      const renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+
+      // Build an untextured square as retained-mode geometry.
+      const geom = new p5.Geometry();
+      geom.vertices.push(
+        myp5.createVector(-25, -25),
+        myp5.createVector(25, -25),
+        myp5.createVector(25, 25),
+        myp5.createVector(-25, 25)
+      );
+      geom.faces.push([0, 1, 2], [0, 2, 3]);
+      geom.computeNormals();
+      renderer.createBuffers('myPlane', geom);
+
+      // Draw a textured triangle first. This enables the aTexCoord vertex
+      // attribute array and points it at a 3-vertex UV buffer.
+      const gr = myp5.createGraphics(20, 20);
+      gr.background(255);
+      myp5.texture(gr);
+      myp5.triangle(-40, -40, 0, -40, 0, 0);
+
+      const shader = renderer._getLightShader();
+      const texLoc = shader.attributes.aTexCoord.location;
+      // The textured triangle should have enabled the aTexCoord array.
+      assert.isTrue(renderer.registerEnabled.has(texLoc));
+
+      // Now draw the untextured square with lighting. It has no UV data, so
+      // the still-enabled aTexCoord array must be disabled to avoid the GPU
+      // reading stale, too-short data (which drops the draw on strict drivers).
+      myp5.directionalLight(255, 255, 255, 0, 0, -1);
+      myp5.ambientLight(64);
+      myp5.ambientMaterial(255);
+      myp5.fill(0, 0, 255);
+      renderer.drawBuffers('myPlane');
+
+      assert.isFalse(renderer.registerEnabled.has(texLoc));
+      done();
+    });
+  });
 });

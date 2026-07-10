@@ -113,6 +113,11 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
   this._useLineColor = false;
   this._useVertexColor = false;
 
+  // Tracks the GL locations of vertex attribute arrays that are currently
+  // enabled, so unused attributes can be disabled before drawing geometry
+  // that lacks data for them (fixes stale attribute arrays on strict drivers).
+  this.registerEnabled = new Set();
+
   this._tint = [255, 255, 255, 255];
 
   // lightFalloff variables

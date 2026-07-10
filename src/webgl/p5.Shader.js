@@ -565,6 +565,9 @@ p5.Shader.prototype.enableAttrib = function(
       const gl = this._renderer.GL;
       if (!attr.enabled) {
         gl.enableVertexAttribArray(loc);
+        // Record that this attribute location is enabled so it can later be
+        // disabled if a geometry is drawn without data for it.
+        this._renderer.registerEnabled.add(loc);
         attr.enabled = true;
       }
       this._renderer.GL.vertexAttribPointer(
