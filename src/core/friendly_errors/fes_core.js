@@ -731,6 +731,38 @@ if (typeof IS_MINIFIED !== 'undefined') {
             );
             break;
           }
+          case 'REDECLAREDVARIABLE': {
+            let errSym = matchedError.match[1];
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Redeclared_parameter#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.syntax.redeclaredVariable', {
+                symbol: errSym,
+                url
+              })
+            );
+            break;
+          }
+          case 'MISSINGINITIALIZER': {
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Missing_initializer_in_const#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.syntax.missingInitializer', {
+                url
+              })
+            );
+            break;
+          }
+          case 'BADRETURNORYIELD': {
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Bad_return_or_yield#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.syntax.badReturnOrYield', {
+                url
+              })
+            );
+            break;
+          }
         }
         break;
       }
@@ -752,6 +784,23 @@ if (typeof IS_MINIFIED !== 'undefined') {
               translator('fes.globalErrors.reference.notDefined', {
                 url1,
                 url2,
+                symbol: errSym,
+                location: locationObj
+                  ? translator('fes.location', locationObj)
+                  : ''
+              })
+            );
+
+            if (friendlyStack) printFriendlyStack(friendlyStack);
+            break;
+          }
+          case 'CANNOTACCESS': {
+            let errSym = matchedError.match[1];
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Cant_access_lexical_declaration_before_init#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.reference.cannotAccess', {
+                url,
                 symbol: errSym,
                 location: locationObj
                   ? translator('fes.location', locationObj)
@@ -796,6 +845,55 @@ if (typeof IS_MINIFIED !== 'undefined') {
                 translator('fes.globalErrors.type.notfunc', translationObj)
               );
             }
+
+            if (friendlyStack) printFriendlyStack(friendlyStack);
+            break;
+          }
+          case 'READNULL': {
+            let errSym = matchedError.match[1];
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Cant_access_property#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.type.readFromNull', {
+                url,
+                symbol: errSym,
+                location: locationObj
+                  ? translator('fes.location', locationObj)
+                  : ''
+              })
+            );
+
+            if (friendlyStack) printFriendlyStack(friendlyStack);
+            break;
+          }
+          case 'READUNDEFINED': {
+            let errSym = matchedError.match[1];
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Cant_access_property#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.type.readFromUndefined', {
+                url,
+                symbol: errSym,
+                location: locationObj
+                  ? translator('fes.location', locationObj)
+                  : ''
+              })
+            );
+
+            if (friendlyStack) printFriendlyStack(friendlyStack);
+            break;
+          }
+          case 'CONSTASSIGN': {
+            let url =
+              'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Errors/Invalid_const_assignment#What_went_wrong';
+            p5._friendlyError(
+              translator('fes.globalErrors.type.constAssign', {
+                url,
+                location: locationObj
+                  ? translator('fes.location', locationObj)
+                  : ''
+              })
+            );
 
             if (friendlyStack) printFriendlyStack(friendlyStack);
             break;

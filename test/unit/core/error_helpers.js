@@ -705,6 +705,186 @@ suite('Global Error Handling', function() {
     });
   });
 
+  testUnMinified('identifies a redeclared variable (SyntaxError)', function() {
+    return new Promise(function(resolve) {
+      iframe = createP5Iframe(
+        [
+          P5_SCRIPT_TAG,
+          WAIT_AND_RESOLVE,
+          '<script>',
+          'function setup() {',
+          'let x = 100;',
+          'let x = 200;', // SyntaxError: Identifier 'x' has already been declared
+          '}',
+          '</script>'
+        ].join('\n')
+      );
+      log = [];
+      iframe.elt.contentWindow.logger = logger;
+      iframe.elt.contentWindow.afterSetup = resolve;
+    }).then(function() {
+      assert.strictEqual(log.length, 1);
+      assert.match(log[0], /"x" has already been declared/);
+    });
+  });
+
+  testUnMinified(
+    'identifies a const declared without an initializer (SyntaxError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'function setup() {',
+            'const x;', // SyntaxError: Missing initializer in const declaration
+            '}',
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /must be given an initial value/);
+      });
+    }
+  );
+
+  testUnMinified(
+    'identifies an illegal return statement (SyntaxError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'return 5;', // SyntaxError: Illegal return statement (outside a function)
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /return statement/);
+        assert.match(log[0], /inside a function/);
+      });
+    }
+  );
+
+  testUnMinified(
+    'identifies reading a property of null (TypeError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'function setup() {',
+            'let x = null;',
+            'let y = x.prop;', // TypeError: Cannot read properties of null
+            '}',
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /"prop"/);
+        assert.match(log[0], /is null/);
+      });
+    }
+  );
+
+  testUnMinified(
+    'identifies reading a property of undefined (TypeError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'function setup() {',
+            'let x;',
+            'let y = x.prop;', // TypeError: Cannot read properties of undefined
+            '}',
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /"prop"/);
+        assert.match(log[0], /is undefined/);
+      });
+    }
+  );
+
+  testUnMinified(
+    'identifies reassignment of a constant variable (TypeError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'function setup() {',
+            'const x = 100;',
+            'x = 200;', // TypeError: Assignment to constant variable.
+            '}',
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /constant variable/);
+        assert.match(log[0], /cannot be reassigned/);
+      });
+    }
+  );
+
+  testUnMinified(
+    'identifies accessing a variable before initialization (ReferenceError)',
+    function() {
+      return new Promise(function(resolve) {
+        iframe = createP5Iframe(
+          [
+            P5_SCRIPT_TAG,
+            WAIT_AND_RESOLVE,
+            '<script>',
+            'function setup() {',
+            'console.log(foo);', // ReferenceError: Cannot access 'foo' before initialization
+            'let foo = 5;',
+            '}',
+            '</script>'
+          ].join('\n')
+        );
+        log = [];
+        iframe.elt.contentWindow.logger = logger;
+        iframe.elt.contentWindow.afterSetup = resolve;
+      }).then(function() {
+        assert.strictEqual(log.length, 1);
+        assert.match(log[0], /"foo"/);
+        assert.match(log[0], /before it was initialized/);
+      });
+    }
+  );
+
   testUnMinified('correctly builds friendlyStack', function() {
     return new Promise(function(resolve) {
       iframe = createP5Iframe(
