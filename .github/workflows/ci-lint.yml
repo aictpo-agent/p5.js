@@ -3,24 +3,28 @@ name: Linting Code
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
     branches:
       - '*'
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v1
-      - name: Use Node.js 12.x
-        uses: actions/setup-node@v1
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          node-version: 12.x
+          persist-credentials: false
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.x
       - name: Get node modules
         run: npm ci
         env:
           CI: true
       - name: Lint source code
-        run: npm run lint:source
+        run: npm run lint
