@@ -285,4 +285,56 @@ suite('p5.RendererGL', function() {
       done();
     });
   });
+
+  suite('immediate mode fill', function() {
+    // Regression test for a concave custom shape (a "C") whose notch was
+    // wrongly filled in WEBGL because the fill was drawn as a TRIANGLE_FAN.
+    // A fan only fills convex outlines correctly; the fix routes the default
+    // filled polygon through the GLU tessellator so concave fills match 2D.
+    test('concave shape leaves its notch unfilled', function(done) {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.background(0);
+      myp5.noStroke();
+      myp5.fill(255);
+      // A "C" opening to the right, symmetric about y = 0 and centered on the
+      // WEBGL origin (canvas center = screen 50,50).
+      myp5.beginShape();
+      myp5.vertex(-40, -40, 0);
+      myp5.vertex(40, -40, 0);
+      myp5.vertex(40, -20, 0);
+      myp5.vertex(-10, -20, 0);
+      myp5.vertex(-10, 20, 0);
+      myp5.vertex(40, 20, 0);
+      myp5.vertex(40, 40, 0);
+      myp5.vertex(-40, 40, 0);
+      myp5.endShape(myp5.CLOSE);
+
+      // A point inside the open mouth of the C — background, not fill.
+      // (world 5,0 -> screen 55,50). A TRIANGLE_FAN wrongly fills this pixel.
+      var notch = myp5.get(55, 50);
+      assert.deepEqual([notch[0], notch[1], notch[2]], [0, 0, 0]);
+
+      // A point inside the left spine of the C — fill (world -30,0 -> 20,50).
+      var body = myp5.get(20, 50);
+      assert.deepEqual([body[0], body[1], body[2]], [255, 255, 255]);
+      done();
+    });
+
+    test('convex shape is still filled', function(done) {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.background(0);
+      myp5.noStroke();
+      myp5.fill(255);
+      myp5.beginShape();
+      myp5.vertex(-30, -30, 0);
+      myp5.vertex(30, -30, 0);
+      myp5.vertex(30, 30, 0);
+      myp5.vertex(-30, 30, 0);
+      myp5.endShape(myp5.CLOSE);
+
+      var center = myp5.get(50, 50);
+      assert.deepEqual([center[0], center[1], center[2]], [255, 255, 255]);
+      done();
+    });
+  });
 });

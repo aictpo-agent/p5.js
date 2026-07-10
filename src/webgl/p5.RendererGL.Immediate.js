@@ -200,6 +200,36 @@ p5.RendererGL.prototype.endShape = function(
             polyTriangles[j + 2]
           );
         }
+      } else if (
+        this.drawMode === constants.FILL &&
+        this.immediateMode.shapeMode === constants.LINE_STRIP &&
+        this.immediateMode.vertices.length > 2
+      ) {
+        // Default filled custom shapes (beginShape()/vertex()/endShape())
+        // were rendered as a TRIANGLE_FAN, which only fills convex outlines
+        // correctly and produces a spurious fill across the notch of a
+        // concave shape (e.g. a "C"). Route them through the same GLU
+        // tessellator the bezier/curve path already uses so concave fills
+        // match 2D output.
+        var fillContours = [
+          new Float32Array(this._vToNArray(this.immediateMode.vertices))
+        ];
+        var fillTriangles = this._triangulate(fillContours);
+        this.immediateMode.vertices = [];
+        this.immediateMode.vertexColors = [];
+        this.immediateMode.uvCoords = [];
+        for (
+          var k = 0, fillTriLength = fillTriangles.length;
+          k < fillTriLength;
+          k = k + 3
+        ) {
+          this.vertex(
+            fillTriangles[k],
+            fillTriangles[k + 1],
+            fillTriangles[k + 2]
+          );
+        }
+        this.immediateMode.shapeMode = constants.TRIANGLES;
       }
       this._drawFillImmediateMode(
         mode,
