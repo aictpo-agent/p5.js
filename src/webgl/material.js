@@ -1054,7 +1054,11 @@ p5.RendererGL.prototype._applyColorBlend = function(colors) {
 
   const isTexture = this.drawMode === constants.TEXTURE;
   const doBlend =
-    isTexture || colors[colors.length - 1] < 1.0 || this._isErasing;
+    isTexture ||
+    colors[colors.length - 1] < 1.0 ||
+    this._isErasing ||
+    (this.curBlendMode !== constants.BLEND &&
+      this.curBlendMode !== constants.ADD);
 
   if (doBlend !== this._isBlending) {
     if (

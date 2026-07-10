@@ -447,6 +447,27 @@ suite('p5.RendererGL', function() {
       assert.deepEqual([0, 0, 0, 255], mixAndReturn(myp5.DARKEST, 255));
       done();
     });
+
+    var mixAndReturnOpaque = function(mode, bgCol) {
+      myp5.background(bgCol);
+      myp5.blendMode(mode);
+      myp5.fill(255, 0, 0);
+      myp5.plane(10);
+      myp5.fill(0, 0, 255);
+      myp5.plane(10);
+      return myp5.get(5, 5);
+    };
+
+    test('blendModes are applied to fully opaque colors', function(done) {
+      // Regression test: non-standard blend modes must enable gl.BLEND even
+      // when the fill is fully opaque (alpha = 255). Otherwise the source
+      // color simply overwrites the destination and no blending occurs.
+      myp5.createCanvas(10, 10, myp5.WEBGL);
+      myp5.noStroke();
+      assert.deepEqual([0, 0, 0, 255], mixAndReturnOpaque(myp5.MULTIPLY, 255));
+      assert.deepEqual([255, 0, 255, 255], mixAndReturnOpaque(myp5.SCREEN, 0));
+      done();
+    });
   });
 
   suite('BufferDef', function() {
