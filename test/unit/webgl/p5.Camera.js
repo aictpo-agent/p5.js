@@ -545,6 +545,12 @@ suite('p5.Camera', function() {
         myCam.ortho();
         assert.deepEqual(myCam.cameraType, 'custom');
       });
+
+      test('ortho() sets cameraNear and cameraFar', function() {
+        myCam.ortho(-200, 200, -200, 200, -400, 400);
+        assert.strictEqual(myCam.cameraNear, -400);
+        assert.strictEqual(myCam.cameraFar, 400);
+      });
     });
     suite('perspective()', function() {
       test('perspective() sets renderer uPMatrix', function() {
@@ -593,7 +599,7 @@ suite('p5.Camera', function() {
         /* eslint-disable indent */
         var expectedMatrix = new Float32Array([
           -2,  0,  0,  0,
-           0, -2,  0,  0,
+           0,  2,  0,  0,
            0,  0, -0, -1,
            0,  0,  2,  0
         ]);
@@ -606,10 +612,10 @@ suite('p5.Camera', function() {
 
       test('frustum() with no parameters specified (sets default)', function() {
         var expectedMatrix = new Float32Array([
-          0, 0,  0,  0,
-          0, 0,  0,  0,
-          0, 0, -1, -1,
-          0, 0, -0,  0
+          1.7320507764816284, 0, 0, 0,
+          0, 1.7320507764816284, 0, 0,
+          0, -0, -1.0202020406723022, -1,
+          0, 0, -17.49546241760254, 0
         ]);
 
         myCam.frustum();
@@ -620,6 +626,12 @@ suite('p5.Camera', function() {
       test('frustum() sets cameraType to custom', function() {
         myCam.frustum(-1, 1, -1, 1, -2, 2);
         assert.deepEqual(myCam.cameraType, 'custom');
+      });
+
+      test('frustum() sets cameraNear and cameraFar', function() {
+        myCam.frustum(-1, 1, -1, 1, -2, 2);
+        assert.strictEqual(myCam.cameraNear, -2);
+        assert.strictEqual(myCam.cameraFar, 2);
       });
     });
   });
