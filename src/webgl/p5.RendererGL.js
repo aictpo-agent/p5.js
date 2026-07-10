@@ -100,6 +100,10 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
   this.curEmissiveColor = this._cachedFillStyle = [0, 0, 0, 0];
   this.curStrokeColor = this._cachedStrokeStyle = [0, 0, 0, 1];
 
+  // When true, the line shader interpolates a per-vertex stroke color from the
+  // aVertexColor attribute instead of using the single uMaterialColor uniform.
+  this._useLineColor = false;
+
   this.curBlendMode = constants.BLEND;
   this._cachedBlendMode = undefined;
   this.blendExt = this.GL.getExtension('EXT_blend_minmax');
@@ -150,7 +154,8 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
     buffers: {
       stroke: [
         new p5.RenderBuffer(3, 'lineVertices', 'lineVertexBuffer', 'aPosition', this, this._flatten),
-        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten)
+        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten),
+        new p5.RenderBuffer(4, 'lineVertexColors', 'lineColorBuffer', 'aVertexColor', this, this._flatten)
       ],
       fill: [
         new p5.RenderBuffer(3, 'vertices', 'vertexBuffer', 'aPosition', this, this._vToNArray),
@@ -185,7 +190,8 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
       ],
       stroke: [
         new p5.RenderBuffer(3, 'lineVertices', 'lineVertexBuffer', 'aPosition', this, this._flatten),
-        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten)
+        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten),
+        new p5.RenderBuffer(4, 'lineVertexColors', 'lineColorBuffer', 'aVertexColor', this, this._flatten)
       ],
       point: this.GL.createBuffer()
     }
@@ -1259,6 +1265,7 @@ p5.RendererGL.prototype._setStrokeUniforms = function(strokeShader) {
   // set the uniform values
   strokeShader.setUniform('uMaterialColor', this.curStrokeColor);
   strokeShader.setUniform('uStrokeWeight', this.curStrokeWeight);
+  strokeShader.setUniform('uUseLineColor', this._useLineColor);
 };
 
 p5.RendererGL.prototype._setFillUniforms = function(fillShader) {

@@ -41,6 +41,7 @@ const immediateBufferStrides = {
   vertices: 1,
   vertexNormals: 1,
   vertexColors: 4,
+  lineVertexColors: 4,
   uvs: 2
 };
 
@@ -109,6 +110,21 @@ p5.RendererGL.prototype.vertex = function(x, y) {
     vertexColor[2],
     vertexColor[3]
   );
+
+  // Store the current stroke color per vertex so that lines can be colored
+  // vertex-wise and interpolated between vertices (see _edgesToVertices).
+  // Only capture colors for user-supplied vertices; vertices re-emitted while
+  // tessellating (isProcessingVertices) must not append to this array, which
+  // has already been expanded to match lineVertices by _edgesToVertices.
+  if (!this.isProcessingVertices) {
+    const lineVertexColor = this.curStrokeColor || [0.5, 0.5, 0.5, 1.0];
+    this.immediateMode.geometry.lineVertexColors.push(
+      lineVertexColor[0],
+      lineVertexColor[1],
+      lineVertexColor[2],
+      lineVertexColor[3]
+    );
+  }
 
   if (this.textureMode === constants.IMAGE) {
     if (this._tex !== null) {
@@ -405,6 +421,8 @@ p5.RendererGL.prototype._drawImmediateFill = function() {
 p5.RendererGL.prototype._drawImmediateStroke = function() {
   const gl = this.GL;
   const shader = this._getImmediateStrokeShader();
+  this._useLineColor =
+    this.immediateMode.geometry.lineVertexColors.length > 0;
   this._setStrokeUniforms(shader);
   for (const buff of this.immediateMode.buffers.stroke) {
     buff._prepareBuffer(this.immediateMode.geometry, shader);

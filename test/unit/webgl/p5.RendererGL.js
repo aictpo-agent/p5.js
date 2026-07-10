@@ -1062,4 +1062,83 @@ suite('p5.RendererGL', function() {
       done();
     });
   });
+
+  suite('per-vertex stroke color (HOME-208)', function() {
+    test('stroke() before each vertex() stores per-vertex line colors', function(done) {
+      const renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.strokeWeight(4);
+      myp5.noFill();
+      myp5.beginShape();
+      myp5.stroke(255, 0, 0);
+      myp5.vertex(-20, -20, 0);
+      myp5.stroke(0, 0, 255);
+      myp5.vertex(20, -20, 0);
+      myp5.endShape();
+
+      const geom = renderer.immediateMode.geometry;
+      // After _edgesToVertices, there is one color per expanded line vertex.
+      assert.equal(geom.lineVertexColors.length, geom.lineVertices.length);
+      assert.isTrue(geom.lineVertexColors.length > 0);
+      // The line shader must be told to use the per-vertex color.
+      assert.isTrue(renderer._useLineColor);
+      // First expanded vertex is the "begin" color (red), the third is the
+      // "end" color (blue), matching the begin,begin,end,... ordering.
+      assert.deepEqual(geom.lineVertexColors[0], [1, 0, 0, 1]);
+      assert.deepEqual(geom.lineVertexColors[2], [0, 0, 1, 1]);
+      done();
+    });
+
+    test('a single stroke() for the whole shape stays solid', function(done) {
+      const renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.strokeWeight(4);
+      myp5.noFill();
+      myp5.beginShape();
+      myp5.stroke(255, 0, 0);
+      myp5.vertex(-20, -20, 0);
+      myp5.vertex(20, -20, 0);
+      myp5.vertex(0, 20, 0);
+      myp5.endShape();
+
+      const geom = renderer.immediateMode.geometry;
+      // Even with one stroke color, colors are captured per vertex and all
+      // entries are identical, so the rendered line is solid.
+      assert.isTrue(renderer._useLineColor);
+      geom.lineVertexColors.forEach(function(c) {
+        assert.deepEqual(c, [1, 0, 0, 1]);
+      });
+      done();
+    });
+
+    test('retained-mode primitives do not use per-vertex line color', function(done) {
+      const renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.stroke(255, 0, 0);
+      myp5.box(20);
+      // box() is drawn in retained mode and stores no lineVertexColors, so the
+      // renderer falls back to the single uMaterialColor path.
+      assert.isFalse(renderer._useLineColor);
+      done();
+    });
+
+    test('the interpolated mid-edge pixel blends the endpoint colors', function(done) {
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.background(0);
+      myp5.strokeWeight(20);
+      myp5.noFill();
+      myp5.beginShape();
+      myp5.stroke(255, 0, 0);
+      myp5.vertex(-40, 0, 0);
+      myp5.stroke(0, 0, 255);
+      myp5.vertex(40, 0, 0);
+      myp5.endShape();
+
+      myp5.loadPixels();
+      const idx = 4 * (50 * myp5.width + 50); // center pixel
+      const r = myp5.pixels[idx];
+      const b = myp5.pixels[idx + 2];
+      // Mid-edge is a red->blue blend: both channels present, neither is pure.
+      assert.isTrue(r > 20 && r < 235, 'red channel is interpolated');
+      assert.isTrue(b > 20 && b < 235, 'blue channel is interpolated');
+      done();
+    });
+  });
 });

@@ -45,6 +45,10 @@ p5.Geometry = function(detailX, detailY, callback) {
   //based on faces for most objects;
   this.edges = [];
   this.vertexColors = [];
+  // Array of colors for each line vertex, used when the stroke color is set
+  // per-vertex (e.g. calling stroke() before vertex() in immediate mode) so
+  // that the line color can be interpolated between vertices.
+  this.lineVertexColors = [];
   this.detailX = detailX !== undefined ? detailX : 1;
   this.detailY = detailY !== undefined ? detailY : 1;
   this.dirtyFlags = {};
@@ -58,6 +62,7 @@ p5.Geometry = function(detailX, detailY, callback) {
 p5.Geometry.prototype.reset = function() {
   this.lineVertices.length = 0;
   this.lineNormals.length = 0;
+  this.lineVertexColors.length = 0;
 
   this.vertices.length = 0;
   this.edges.length = 0;
@@ -241,6 +246,14 @@ p5.Geometry.prototype._edgesToVertices = function() {
   this.lineVertices.length = 0;
   this.lineNormals.length = 0;
 
+  // Per-vertex line colors are stored (flattened, 4 floats per vertex and
+  // indexed the same way as this.vertices) while the shape is being built.
+  // Snapshot that data, then rebuild lineVertexColors so it lines up 1:1 with
+  // the expanded lineVertices below. When no per-vertex colors were supplied
+  // the array stays empty and the shader falls back to a single stroke color.
+  const lineVertexColorData = this.lineVertexColors.slice();
+  this.lineVertexColors.length = 0;
+
   for (let i = 0; i < this.edges.length; i++) {
     const begin = this.vertices[this.edges[i][0]];
     const end = this.vertices[this.edges[i][1]];
@@ -260,6 +273,32 @@ p5.Geometry.prototype._edgesToVertices = function() {
     dirSub.push(-1);
     this.lineNormals.push(dirAdd, dirSub, dirAdd, dirAdd, dirSub, dirSub);
     this.lineVertices.push(a, b, c, c, b, d);
+
+    if (lineVertexColorData.length > 0) {
+      const e0 = this.edges[i][0];
+      const e1 = this.edges[i][1];
+      const beginColor = [
+        lineVertexColorData[4 * e0],
+        lineVertexColorData[4 * e0 + 1],
+        lineVertexColorData[4 * e0 + 2],
+        lineVertexColorData[4 * e0 + 3]
+      ];
+      const endColor = [
+        lineVertexColorData[4 * e1],
+        lineVertexColorData[4 * e1 + 1],
+        lineVertexColorData[4 * e1 + 2],
+        lineVertexColorData[4 * e1 + 3]
+      ];
+      // Match the begin/end ordering of lineVertices.push(a, b, c, c, b, d)
+      this.lineVertexColors.push(
+        beginColor,
+        beginColor,
+        endColor,
+        endColor,
+        beginColor,
+        endColor
+      );
+    }
   }
   return this;
 };
