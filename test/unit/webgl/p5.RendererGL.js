@@ -608,6 +608,25 @@ suite('p5.RendererGL', function() {
       }
     });
 
+    test('blendMode applies to point() (additive overlap)', function(done) {
+      myp5.createCanvas(20, 20, myp5.WEBGL);
+      myp5.background(0);
+      myp5.blendMode(myp5.ADD);
+      myp5.strokeWeight(20);
+      // Two opaque points drawn at the same spot. Under ADD the second
+      // (blue) point should add onto the first (red) point, producing
+      // magenta. Before the fix _drawPoints never applied the blend state,
+      // so the blue point simply overwrote the red one (R channel == 0).
+      myp5.stroke(255, 0, 0);
+      myp5.point(0, 0, 0);
+      myp5.stroke(0, 0, 255);
+      myp5.point(0, 0, 0);
+      const c = myp5.get(10, 10);
+      assert.isAbove(c[0], 0, 'red channel present (additive blend applied)');
+      assert.isAbove(c[2], 0, 'blue channel present');
+      done();
+    });
+
     test('blendModes are included in push/pop', function(done) {
       myp5.createCanvas(10, 10, myp5.WEBGL);
       myp5.blendMode(myp5.MULTIPLY);
