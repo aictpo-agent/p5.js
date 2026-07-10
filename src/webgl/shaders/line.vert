@@ -27,8 +27,13 @@ uniform int uPerspective;
 
 attribute vec4 aPosition;
 attribute vec4 aDirection;
-  
+attribute vec4 aVertexColor;
+
+varying vec4 vColor;
+
 void main() {
+  vColor = aVertexColor;
+
   // using a scale <1 moves the lines towards the camera
   // in order to prevent popping effects due to half of
   // the line disappearing behind the geometry faces.

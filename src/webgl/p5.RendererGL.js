@@ -150,7 +150,8 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
     buffers: {
       stroke: [
         new p5.RenderBuffer(3, 'lineVertices', 'lineVertexBuffer', 'aPosition', this, this._flatten),
-        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten)
+        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten),
+        new p5.RenderBuffer(4, 'lineVertexColors', 'lineColorBuffer', 'aVertexColor', this)
       ],
       fill: [
         new p5.RenderBuffer(3, 'vertices', 'vertexBuffer', 'aPosition', this, this._vToNArray),
@@ -185,7 +186,8 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
       ],
       stroke: [
         new p5.RenderBuffer(3, 'lineVertices', 'lineVertexBuffer', 'aPosition', this, this._flatten),
-        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten)
+        new p5.RenderBuffer(4, 'lineNormals', 'lineNormalBuffer', 'aDirection', this, this._flatten),
+        new p5.RenderBuffer(4, 'lineVertexColors', 'lineColorBuffer', 'aVertexColor', this)
       ],
       point: this.GL.createBuffer()
     }
@@ -193,6 +195,9 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
 
   this.pointSize = 5.0; //default point size
   this.curStrokeWeight = 1;
+  // when true, the line shader interpolates a per-vertex stroke color
+  // (from geometry.lineVertexColors) instead of the single uMaterialColor
+  this._useLineColor = false;
 
   // array of textures created in this gl context via this.getTexture(src)
   this.textures = [];
@@ -1257,6 +1262,7 @@ p5.RendererGL.prototype._setStrokeUniforms = function(strokeShader) {
   strokeShader.bindShader();
 
   // set the uniform values
+  strokeShader.setUniform('uUseLineColor', this._useLineColor);
   strokeShader.setUniform('uMaterialColor', this.curStrokeColor);
   strokeShader.setUniform('uStrokeWeight', this.curStrokeWeight);
 };

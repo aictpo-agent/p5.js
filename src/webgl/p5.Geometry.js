@@ -45,6 +45,10 @@ p5.Geometry = function(detailX, detailY, callback) {
   //based on faces for most objects;
   this.edges = [];
   this.vertexColors = [];
+  // One color per line vertex, in the same order as lineVertices, used to
+  // interpolate stroke color per-vertex. Empty means fall back to a single
+  // uniform stroke color.
+  this.lineVertexColors = [];
   this.detailX = detailX !== undefined ? detailX : 1;
   this.detailY = detailY !== undefined ? detailY : 1;
   this.dirtyFlags = {};
@@ -58,6 +62,7 @@ p5.Geometry = function(detailX, detailY, callback) {
 p5.Geometry.prototype.reset = function() {
   this.lineVertices.length = 0;
   this.lineNormals.length = 0;
+  this.lineVertexColors.length = 0;
 
   this.vertices.length = 0;
   this.edges.length = 0;
@@ -241,6 +246,11 @@ p5.Geometry.prototype._edgesToVertices = function() {
   this.lineVertices.length = 0;
   this.lineNormals.length = 0;
 
+  // The per-vertex stroke colors are indexed by original vertex, so slice a
+  // copy out and rebuild the array in the same order as lineVertices below.
+  const colors = this.lineVertexColors.slice();
+  this.lineVertexColors.length = 0;
+
   for (let i = 0; i < this.edges.length; i++) {
     const begin = this.vertices[this.edges[i][0]];
     const end = this.vertices[this.edges[i][1]];
@@ -260,6 +270,33 @@ p5.Geometry.prototype._edgesToVertices = function() {
     dirSub.push(-1);
     this.lineNormals.push(dirAdd, dirSub, dirAdd, dirAdd, dirSub, dirSub);
     this.lineVertices.push(a, b, c, c, b, d);
+
+    if (colors.length > 0) {
+      const e0 = this.edges[i][0];
+      const e1 = this.edges[i][1];
+      const beginColor = [
+        colors[4 * e0],
+        colors[4 * e0 + 1],
+        colors[4 * e0 + 2],
+        colors[4 * e0 + 3]
+      ];
+      const endColor = [
+        colors[4 * e1],
+        colors[4 * e1 + 1],
+        colors[4 * e1 + 2],
+        colors[4 * e1 + 3]
+      ];
+      // Same ordering as lineVertices (begin, begin, end, end, begin, end)
+      // so each edge's two triangles interpolate between its endpoint colors.
+      this.lineVertexColors.push(
+        ...beginColor,
+        ...beginColor,
+        ...endColor,
+        ...endColor,
+        ...beginColor,
+        ...endColor
+      );
+    }
   }
   return this;
 };

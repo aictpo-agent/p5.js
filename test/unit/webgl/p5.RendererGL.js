@@ -762,6 +762,57 @@ suite('p5.RendererGL', function() {
       done();
     });
 
+    test('per-vertex stroke color interpolates along each edge', function(done) {
+      const renderer = myp5.createCanvas(10, 10, myp5.WEBGL);
+      renderer.beginShape();
+      renderer.stroke(255, 0, 0);
+      renderer.vertex(0, 0, 0);
+      renderer.stroke(0, 0, 255);
+      renderer.vertex(1, 0, 0);
+      renderer.stroke(0, 255, 0);
+      renderer.vertex(0, 1, 0);
+      renderer.endShape();
+
+      const geom = renderer.immediateMode.geometry;
+
+      // endShape() runs _edgesToVertices, which expands the per-vertex stroke
+      // colors so there is one color per lineVertex, in the same
+      // begin/begin/end/end/begin/end order used for the positions, so each
+      // edge gradients between its endpoint colors.
+      assert.equal(geom.lineVertexColors.length, geom.lineVertices.length * 4);
+
+      const red = [1, 0, 0, 1];
+      const blue = [0, 0, 1, 1];
+      const firstEdge = [];
+      for (let i = 0; i < 6; i++) {
+        firstEdge.push(geom.lineVertexColors.slice(i * 4, i * 4 + 4));
+      }
+      assert.deepEqual(firstEdge, [red, red, blue, blue, red, blue]);
+
+      // The flag that switches the line shader to per-vertex color is on.
+      assert.equal(renderer._useLineColor, true);
+      done();
+    });
+
+    test('single stroke() color leaves strokes flat', function(done) {
+      const renderer = myp5.createCanvas(10, 10, myp5.WEBGL);
+      renderer.beginShape();
+      renderer.stroke(255, 0, 0);
+      renderer.vertex(0, 0, 0);
+      renderer.vertex(1, 0, 0);
+      renderer.vertex(0, 1, 0);
+      renderer.endShape();
+
+      const geom = renderer.immediateMode.geometry;
+      // Every expanded line color equals the single stroke color, so the
+      // interpolated result is identical to the previous flat behaviour.
+      const red = [1, 0, 0, 1];
+      for (let i = 0; i < geom.lineVertexColors.length; i += 4) {
+        assert.deepEqual(geom.lineVertexColors.slice(i, i + 4), red);
+      }
+      done();
+    });
+
     test('QUADS mode makes edges for quad outlines', function(done) {
       var renderer = myp5.createCanvas(10, 10, myp5.WEBGL);
       renderer.beginShape(myp5.QUADS);
