@@ -561,6 +561,23 @@ suite('p5.RendererGL', function() {
       done();
     });
 
+    test('blendMode applies to points', function(done) {
+      myp5.createCanvas(10, 10, myp5.WEBGL);
+      myp5.background(0);
+      myp5.blendMode(myp5.ADD);
+      myp5.strokeWeight(10);
+      myp5.stroke(255, 0, 0);
+      myp5.point(-1, 0);
+      myp5.stroke(0, 0, 255);
+      myp5.point(1, 0);
+      // Under ADD blend the overlapping red and blue points combine to
+      // magenta rather than the later (blue) point overwriting the earlier.
+      const c = myp5.get(5, 5);
+      assert.isAbove(c[0], 0, 'red channel is preserved in the overlap');
+      assert.isAbove(c[2], 0, 'blue channel is present in the overlap');
+      done();
+    });
+
     test('blendModes match 2D mode', function(done) {
       myp5.createCanvas(10, 10, myp5.WEBGL);
       myp5.setAttributes({ alpha: true });
