@@ -1402,4 +1402,61 @@ suite('p5.RendererGL', function() {
       done();
     });
   });
+
+  suite('unused vertex attributes', function() {
+    test('disables attrib arrays absent from subsequently drawn geometry', function() {
+      const renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+      const gl = renderer.GL;
+
+      // A plain (untextured) square with no uvs, cached as retained geometry.
+      const geom = new p5.Geometry();
+      geom.vertices.push(
+        myp5.createVector(-30, -30),
+        myp5.createVector(30, -30),
+        myp5.createVector(30, 30),
+        myp5.createVector(-30, 30)
+      );
+      geom.faces.push([0, 1, 2], [0, 2, 3]);
+      geom.computeNormals();
+      renderer.createBuffers('myPlane', geom);
+
+      const gr = myp5.createGraphics(20, 20);
+      gr.background(255);
+
+      // 1) Draw a textured triangle: this enables the aTexCoord attribute
+      //    array and binds it to a 3-vertex UV buffer.
+      myp5.background(0);
+      myp5.texture(gr);
+      myp5.triangle(-40, -40, 0, -40, 0, 0);
+
+      const fillShader = renderer._getRetainedFillShader();
+      const loc = fillShader.attributes.aTexCoord.location;
+      assert.notEqual(loc, -1, 'aTexCoord should resolve to a valid location');
+      assert.isTrue(
+        renderer.registerEnabled[loc],
+        'aTexCoord array should be enabled after drawing a textured shape'
+      );
+
+      // 2) Draw the untextured, lit square (no uvs). Before the fix, aTexCoord
+      //    stayed enabled pointing at the stale 3-vertex buffer, which strict
+      //    (e.g. some Android) GPUs treat as an error and skip the draw,
+      //    making the square disappear.
+      myp5.directionalLight(255, 255, 255, 0, 0, -1);
+      myp5.ambientLight(64);
+      myp5.ambientMaterial(255);
+      myp5.fill(0, 0, 255);
+      renderer.drawBuffers('myPlane');
+
+      assert.isFalse(
+        renderer.registerEnabled[loc],
+        'aTexCoord array should be disabled when drawing geometry without uvs'
+      );
+      assert.isFalse(
+        gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_ENABLED),
+        'the GL vertex attrib array for aTexCoord should be disabled'
+      );
+
+      gr.remove();
+    });
+  });
 });

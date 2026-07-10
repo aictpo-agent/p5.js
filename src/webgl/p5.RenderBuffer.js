@@ -58,6 +58,18 @@ p5.RenderBuffer.prototype._prepareBuffer = function(geometry, shader) {
     }
     // enable the attribute
     shader.enableAttrib(attr, this.size);
+  } else {
+    const loc = attr.location;
+    if (loc === -1 || !this._renderer.registerEnabled[loc]) {
+      return;
+    }
+    // Disable the vertex attribute array for attributes that are absent from
+    // this geometry. Leaving it enabled would let the shader read stale data
+    // (possibly from a too-short buffer) bound by an earlier draw, which some
+    // strict GPUs treat as an error and skip the draw entirely.
+    gl.disableVertexAttribArray(loc);
+    this._renderer.registerEnabled[loc] = false;
+    attr.enabled = false;
   }
 };
 

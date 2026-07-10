@@ -227,6 +227,14 @@ p5.RendererGL = function(elt, pInst, isMainCanvas, attr) {
 
   this._curShader = undefined;
 
+  // Records, per shader attribute location, whether that vertex attribute
+  // array is currently enabled. Used to disable arrays for attributes that
+  // are absent from the geometry being drawn, so a shader never reads stale
+  // (and possibly too-short) data left over from a previous draw. Strict
+  // GPUs (e.g. some mobile/Android) skip a draw entirely when an enabled
+  // array is shorter than the vertex count; disabling avoids that.
+  this.registerEnabled = [];
+
   return this;
 };
 
