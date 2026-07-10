@@ -18,4 +18,6 @@ void main(void) {
     gl_FragColor = isTexture ? texture2D(uSampler, vVertTexCoord) * (uTint / vec4(255, 255, 255, 255)) : uMaterialColor;
     gl_FragColor.rgb = gl_FragColor.rgb * vDiffuseColor + vSpecularColor;
   }
+
+  gl_FragColor.rgb *= gl_FragColor.a;
 }

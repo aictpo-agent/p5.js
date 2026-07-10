@@ -135,6 +135,7 @@ p5.Texture.prototype.init = function(data) {
   this.bindTexture();
 
   //gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, this.glMagFilter);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, this.glMinFilter);
 
@@ -250,6 +251,7 @@ p5.Texture.prototype.update = function() {
 
   if (updated) {
     this.bindTexture();
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(
       this.glTarget,
       0,
