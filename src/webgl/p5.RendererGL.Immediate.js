@@ -61,18 +61,25 @@ p5.RendererGL.prototype.vertex = function(x, y) {
   // are rendered.)
   if (this.immediateMode.shapeMode === constants.QUADS) {
     // A finished quad turned into triangles should leave 6 vertices in the
-    // buffer:
-    // 0--2     0--2   3
-    // |  | --> | /  / |
-    // 1--3     1   4--5
-    // When vertex index 3 is being added, add the necessary duplicates.
+    // buffer. Unlike QUAD_STRIP, the four vertices of a QUADS quad go around
+    // its perimeter (0->1->2->3), so we split it into a triangle fan
+    // (v0,v1,v2) + (v0,v2,v3) to keep a consistent winding and avoid the
+    // self-intersecting "bowtie" that duplicating the wrong verts produced:
+    // 0--1     0--1   0
+    // |  | --> | /   / |
+    // 3--2     2    4--5
+    // When vertex index 3 is being added, duplicate v0 and v2 so the buffer
+    // becomes [v0, v1, v2, v0, v2, v3] once v3 is pushed below.
     if (this.immediateMode.geometry.vertices.length % 6 === 3) {
       for (const key in immediateBufferStrides) {
         const stride = immediateBufferStrides[key];
         const buffer = this.immediateMode.geometry[key];
         buffer.push(
-          ...buffer.slice(buffer.length - stride, buffer.length),
-          ...buffer.slice(buffer.length - 2 * stride, buffer.length - stride)
+          ...buffer.slice(
+            buffer.length - 3 * stride,
+            buffer.length - 2 * stride
+          ),
+          ...buffer.slice(buffer.length - stride, buffer.length)
         );
       }
     }
@@ -265,15 +272,19 @@ p5.RendererGL.prototype._calculateEdges = function(
       }
       break;
     case constants.QUADS:
-      // Quads have been broken up into two triangles by `vertex()`:
-      // 0---2  3
-      // | /  / |
-      // 1  4---5
+      // Quads have been broken up into two triangles by `vertex()`, leaving
+      // the buffer as [v0, v1, v2, v0, v2, v3] for each quad. The real quad
+      // perimeter is v0->v1->v2->v3, so its four outline edges are the sides
+      // of that loop (v3 lives at index i+5; i+3/i+4 are the duplicated
+      // v0/v2 used only for the fill triangles):
+      // 0---1
+      // |   |
+      // 3---2
       for (i = 0; i < verts.length - 5; i += 6) {
         res.push([i, i + 1]);
-        res.push([i, i + 2]);
-        res.push([i + 4, i + 5]);
-        res.push([i + 3, i + 5]);
+        res.push([i + 1, i + 2]);
+        res.push([i + 2, i + 5]);
+        res.push([i + 5, i]);
       }
       break;
     case constants.QUAD_STRIP:

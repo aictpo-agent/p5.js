@@ -560,16 +560,16 @@ suite('p5.RendererGL', function() {
         [0, 1, 1],
         [1, 0, 2],
 
+        [0, 0, 0],
         [1, 0, 2],
-        [0, 1, 1],
         [1, 1, 3],
 
         [2, 0, 4],
         [2, 1, 5],
         [3, 0, 6],
 
+        [2, 0, 4],
         [3, 0, 6],
-        [2, 1, 5],
         [3, 1, 7]
       ];
       assert.equal(
@@ -587,16 +587,16 @@ suite('p5.RendererGL', function() {
         [0, 1],
         [1, 0],
 
+        [0, 0],
         [1, 0],
-        [0, 1],
         [1, 1],
 
         [0, 0],
         [0, 1],
         [1, 0],
 
+        [0, 0],
         [1, 0],
-        [0, 1],
         [1, 1]
       ].flat();
       assert.deepEqual(renderer.immediateMode.geometry.uvs, expectedUVs);
@@ -606,16 +606,16 @@ suite('p5.RendererGL', function() {
         [0, 1, 0, 1],
         [0, 0, 1, 1],
 
+        [1, 0, 0, 1],
         [0, 0, 1, 1],
-        [0, 1, 0, 1],
         [1, 0, 1, 1],
 
         [1, 0, 0, 1],
         [0, 1, 0, 1],
         [0, 0, 1, 1],
 
+        [1, 0, 0, 1],
         [0, 0, 1, 1],
-        [0, 1, 0, 1],
         [1, 0, 1, 1]
       ].flat();
       assert.deepEqual(
@@ -628,16 +628,16 @@ suite('p5.RendererGL', function() {
         [3, 4, 5],
         [6, 7, 8],
 
+        [0, 1, 2],
         [6, 7, 8],
-        [3, 4, 5],
         [9, 10, 11],
 
         [12, 13, 14],
         [15, 16, 17],
         [18, 19, 20],
 
+        [12, 13, 14],
         [18, 19, 20],
-        [15, 16, 17],
         [21, 22, 23]
       ];
       assert.equal(
@@ -667,7 +667,19 @@ suite('p5.RendererGL', function() {
       renderer.vertex(3, 1);
       renderer.endShape();
 
+      // Each quad contributes its 4 perimeter edges, going around the quad
+      // (v0-v1, v1-v2, v2-v3, v3-v0) rather than QUAD_STRIP's zig-zag.
       assert.equal(renderer.immediateMode.geometry.edges.length, 8);
+      assert.deepEqual(renderer.immediateMode.geometry.edges, [
+        [0, 1],
+        [1, 2],
+        [2, 5],
+        [5, 0],
+        [6, 7],
+        [7, 8],
+        [8, 11],
+        [11, 6]
+      ]);
       done();
     });
 
