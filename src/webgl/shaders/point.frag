@@ -24,5 +24,5 @@ void main(){
       discard;
   	}
 
-  	gl_FragColor = vec4(uMaterialColor.rgb * (1.0 - mask), uMaterialColor.a) ;
+  	gl_FragColor = vec4(uMaterialColor.rgb, 1.) * uMaterialColor.a;
 }
