@@ -22,17 +22,24 @@
     },
     "globalErrors": {
       "reference": {
-        "notDefined": "There's an error due to \"{{symbol}}\" not being defined in the current scope {{location}}.\n\nIf you have defined it in your code, you should check its scope, spelling, and letter-casing (JavaScript is case-sensitive). For more:\n{{url1}}\n{{url2}}"
+        "notDefined": "There's an error due to \"{{symbol}}\" not being defined in the current scope {{location}}.\n\nIf you have defined it in your code, you should check its scope, spelling, and letter-casing (JavaScript is case-sensitive). For more:\n{{url1}}\n{{url2}}",
+        "cannotAccess": "There's an error due to \"{{symbol}}\" being used before it was declared {{location}}.\nMake sure to declare \"{{symbol}}\" before using it.\nFor more: {{url}}"
       },
       "stackSubseq": "▶️ Called from line {{line}} in \"{{func}}\" in {{file}} ({{location}})\n\n",
       "stackTop": "▶️ Error at line {{line}} in \"{{func}}\" in {{file}} ({{location}})\n\n",
       "syntax": {
         "invalidToken": "There's a syntax error due to a symbol that JavaScript doesn't recognize or didn't expect at its place.\nFor more: {{url}}",
-        "unexpectedToken": "There's a syntax error due to a symbol that wasn't expected at its place.\nUsually this is due to a typo. Check the line number in the error below for anything missing/extra.\nFor more: {{url}}"
+        "unexpectedToken": "There's a syntax error due to a symbol that wasn't expected at its place.\nUsually this is due to a typo. Check the line number in the error below for anything missing/extra.\nFor more: {{url}}",
+        "redeclaredVariable": "There's a syntax error because \"{{symbol}}\" has already been declared.\nUsing another variable name would be the solution.\nFor more: {{url}}",
+        "missingInitializer": "There's a syntax error because a variable declared as const is missing an initial value.\nconst declarations need to be given an initial value.\nFor more: {{url}}",
+        "badReturnOrYield": "There's a syntax error due to a return statement placed outside of a function.\nA return statement should be inside a function body.\nFor more: {{url}}"
       },
       "type": {
         "notfunc": "There's an error as \"{{symbol}}\" could not be called as a function {{location}}.\nCheck the spelling, letter-casing (JavaScript is case-sensitive) and its type.\nFor more: {{url}}",
-        "notfuncObj": "There's an error as \"{{symbol}}\" could not be called as a function {{location}}.\nVerify whether \"{{obj}}\" has \"{{symbol}}\" in it and check the spelling, letter-casing (JavaScript is case-sensitive) and its type.\nFor more: {{url}}"
+        "notfuncObj": "There's an error as \"{{symbol}}\" could not be called as a function {{location}}.\nVerify whether \"{{obj}}\" has \"{{symbol}}\" in it and check the spelling, letter-casing (JavaScript is case-sensitive) and its type.\nFor more: {{url}}",
+        "readFromNull": "There's an error because \"{{symbol}}\" is being read from a null value {{location}}.\nCheck that the value isn't null before reading \"{{symbol}}\" from it.\nFor more: {{url}}",
+        "readFromUndefined": "There's an error because \"{{symbol}}\" is being read from an undefined value {{location}}.\nCheck that the value isn't undefined before reading \"{{symbol}}\" from it.\nFor more: {{url}}",
+        "constAssign": "There's an error because a value is being re-assigned to a const variable {{location}}.\nA const variable can't be re-assigned. Use let if you need to change its value.\nFor more: {{url}}"
       }
     },
     "libraryError": "An error with message \"{{error}}\" occured inside the p5js library when {{func}} was called {{location}}\n\nIf not stated otherwise, it might be an issue with the arguments passed to {{func}}.",

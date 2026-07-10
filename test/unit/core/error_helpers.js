@@ -428,6 +428,76 @@ suite('Error Helpers', function() {
     });
   });
 
+  suite('caught browser errors', function() {
+    let log = [];
+    const logger = function(err) {
+      log.push(err);
+    };
+    // pass a synthetic error with the exact browser message so the test does
+    // not depend on the running browser's phrasing of the error
+    let help = function(err) {
+      p5._fesErrorMonitor(err);
+      assert.isAtLeast(log.length, 1);
+      return log[0];
+    };
+
+    setup(function() {
+      log = [];
+      p5._fesLogger = logger;
+    });
+
+    teardown(function() {
+      p5._fesLogger = null;
+    });
+
+    testUnMinified('detects a redeclared variable', function() {
+      const logMsg = help(
+        new SyntaxError("Identifier 'x' has already been declared")
+      );
+      assert.match(logMsg, /"x" has already been declared/);
+      assert.match(logMsg, /another variable name/);
+    });
+
+    testUnMinified('detects a const declaration without a value', function() {
+      const logMsg = help(
+        new SyntaxError('Missing initializer in const declaration')
+      );
+      assert.match(
+        logMsg,
+        /const declarations need to be given an initial value/
+      );
+    });
+
+    testUnMinified('detects an illegal return statement', function() {
+      const logMsg = help(new SyntaxError('Illegal return statement'));
+      assert.match(logMsg, /return statement should be inside a function body/);
+    });
+
+    testUnMinified('detects reading a property of null', function() {
+      const logMsg = help(new TypeError("Cannot read property 'foo' of null"));
+      assert.match(logMsg, /"foo" is being read from a null value/);
+    });
+
+    testUnMinified('detects reading a property of undefined', function() {
+      const logMsg = help(
+        new TypeError("Cannot read property 'foo' of undefined")
+      );
+      assert.match(logMsg, /"foo" is being read from an undefined value/);
+    });
+
+    testUnMinified('detects assignment to a const variable', function() {
+      const logMsg = help(new TypeError('Assignment to constant variable.'));
+      assert.match(logMsg, /const variable can't be re-assigned/);
+    });
+
+    testUnMinified('detects access before initialization', function() {
+      const logMsg = help(
+        new ReferenceError("Cannot access 'x' before initialization")
+      );
+      assert.match(logMsg, /"x" being used before it was declared/);
+    });
+  });
+
   suite('caps mistakes for user-defined functions (instance mode)', function() {
     let myp5;
     let log;
