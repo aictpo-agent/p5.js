@@ -29,4 +29,5 @@ void main(void) {
                     vAmbientColor * uAmbientMatColor.rgb + 
                     specular * uSpecularMatColor.rgb + 
                     uEmissiveMatColor.rgb;
+  gl_FragColor.rgb *= gl_FragColor.a;
 }

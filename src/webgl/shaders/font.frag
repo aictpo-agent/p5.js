@@ -212,4 +212,8 @@ void main() {
   float cover = min(abs(coverage.x), abs(coverage.y));
   gl_FragColor = uMaterialColor;
   gl_FragColor.a *= saturate(max(antialias, cover));
+
+  // Premultiply alpha so that blend modes (e.g. MULTIPLY) honour glyph
+  // coverage instead of applying the fill colour to the whole quad.
+  gl_FragColor.rgb *= gl_FragColor.a;
 }
