@@ -197,20 +197,44 @@ p5.RendererGL.prototype.endShape = function(
           this.immediateMode._isCoplanar === true)
       ) {
         this.immediateMode.shapeMode = constants.TRIANGLES;
-        const contours = [
-          new Float32Array(this._vToNArray(this.immediateMode.vertices))
-        ];
-        const polyTriangles = this._triangulate(contours);
+        // Interleave each vertex position (x, y, z) with its per-vertex fill
+        // color (r, g, b, a) so the color travels through the tessellator and
+        // stays aligned with the triangulated positions it produces. Rebuilding
+        // via this.vertex() instead would re-stamp the *last* fill() color onto
+        // every triangulated vertex (see HOME-201).
+        const vertices = this.immediateMode.vertices;
+        const vertexColors = this.immediateMode.vertexColors;
+        const contour = new Float32Array(vertices.length * 7);
+        for (let i = 0; i < vertices.length; i++) {
+          contour[i * 7] = vertices[i].x;
+          contour[i * 7 + 1] = vertices[i].y;
+          contour[i * 7 + 2] = vertices[i].z;
+          contour[i * 7 + 3] = vertexColors[i * 4];
+          contour[i * 7 + 4] = vertexColors[i * 4 + 1];
+          contour[i * 7 + 5] = vertexColors[i * 4 + 2];
+          contour[i * 7 + 6] = vertexColors[i * 4 + 3];
+        }
+        const polyTriangles = this._triangulate([contour]);
         this.immediateMode.vertices = [];
+        this.immediateMode.vertexColors.length = 0;
+        this.immediateMode.uvCoords.length = 0;
         for (
           let j = 0, polyTriLength = polyTriangles.length;
           j < polyTriLength;
-          j = j + 3
+          j = j + 7
         ) {
-          this.vertex(
-            polyTriangles[j],
-            polyTriangles[j + 1],
-            polyTriangles[j + 2]
+          this.immediateMode.vertices.push(
+            new p5.Vector(
+              polyTriangles[j],
+              polyTriangles[j + 1],
+              polyTriangles[j + 2]
+            )
+          );
+          this.immediateMode.vertexColors.push(
+            polyTriangles[j + 3],
+            polyTriangles[j + 4],
+            polyTriangles[j + 5],
+            polyTriangles[j + 6]
           );
         }
       }

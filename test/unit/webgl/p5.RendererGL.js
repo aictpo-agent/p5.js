@@ -312,6 +312,88 @@ suite('p5.RendererGL', function() {
     });
   });
 
+  suite('per-vertex fill colors (immediateMode)', function() {
+    // Regression test for HOME-201: inside beginShape()/endShape() each
+    // vertex() should keep the fill() color active when it was declared, so a
+    // filled coplanar shape interpolates a smooth gradient. The 0.9.0 -> 0.10.x
+    // regression re-stamped the *last* fill() color onto every triangulated
+    // vertex, painting the tessellated half of the quad flat purple.
+    function drawGradientQuad(p) {
+      p.background(255);
+      p.noStroke();
+      p.beginShape();
+      p.fill(100, 100, 20); // olive     -> top-left     (100, 100)
+      p.vertex(-150, -150);
+      p.fill(250); // white             -> top-right    (400, 100)
+      p.vertex(150, -150);
+      p.fill(200); // light gray        -> bottom-right (400, 400)
+      p.vertex(150, 150);
+      p.fill(100, 50, 100); // purple    -> bottom-left  (100, 400)
+      p.vertex(-150, 150);
+      p.endShape(p.CLOSE);
+    }
+
+    test('vertex() fill colors interpolate across a filled shape', function(done) {
+      myp5.createCanvas(500, 500, myp5.WEBGL);
+      drawGradientQuad(myp5);
+
+      // get() reads the WebGL framebuffer bottom-up, so its y is flipped
+      // relative to screen space: get(x, y) samples screen (x, height - y).
+      // Each corner must show its own vertex color. Before the fix the two
+      // tessellated corners rendered flat purple (~100, 50, 100) instead — so
+      // the gray/white/olive assertions below fail at the regressed commit.
+      const grayCorner = myp5.get(388, 112); // vertex (150, 150) -> light gray
+      assert.approximately(grayCorner[0], 200, 45, 'gray corner red');
+      assert.approximately(grayCorner[1], 200, 45, 'gray corner green');
+      assert.approximately(grayCorner[2], 200, 45, 'gray corner blue');
+
+      const whiteCorner = myp5.get(388, 388); // vertex (150, -150) -> white
+      assert.approximately(whiteCorner[0], 250, 45, 'white corner red');
+      assert.approximately(whiteCorner[1], 250, 45, 'white corner green');
+      assert.approximately(whiteCorner[2], 250, 45, 'white corner blue');
+
+      const oliveCorner = myp5.get(112, 388); // vertex (-150, -150) -> olive
+      assert.approximately(oliveCorner[0], 100, 45, 'olive corner red');
+      assert.approximately(oliveCorner[1], 100, 45, 'olive corner green');
+      assert.approximately(oliveCorner[2], 20, 45, 'olive corner blue');
+
+      const purpleCorner = myp5.get(112, 112); // vertex (-150, 150) -> purple
+      assert.approximately(purpleCorner[0], 100, 45, 'purple corner red');
+      assert.approximately(purpleCorner[1], 50, 45, 'purple corner green');
+      assert.approximately(purpleCorner[2], 100, 45, 'purple corner blue');
+
+      done();
+    });
+
+    test('vertexColors buffer stays aligned with vertices after endShape', function(done) {
+      myp5.createCanvas(500, 500, myp5.WEBGL);
+      const renderer = myp5._renderer;
+      // Draw the shape but stop right after tessellation to inspect the buffers
+      // before endShape clears them.
+      const orig = renderer._drawFillImmediateMode;
+      let observed = null;
+      renderer._drawFillImmediateMode = function(...args) {
+        observed = {
+          vertices: renderer.immediateMode.vertices.length,
+          colors: renderer.immediateMode.vertexColors.length
+        };
+        return orig.apply(this, args);
+      };
+      try {
+        drawGradientQuad(myp5);
+      } finally {
+        renderer._drawFillImmediateMode = orig;
+      }
+      assert.isNotNull(observed, '_drawFillImmediateMode was reached');
+      assert.equal(
+        observed.colors,
+        observed.vertices * 4,
+        'vertexColors.length === vertices.length * 4'
+      );
+      done();
+    });
+  });
+
   suite('GL Renderer clear()', function() {
     var pg;
     var pixel;
