@@ -1395,9 +1395,11 @@ p5.prototype._assert3d = function(name) {
 p5.RendererGL.prototype._initTessy = function initTesselator() {
   // function called for each vertex of tesselator output
   function vertexCallback(data, polyVertArray) {
-    polyVertArray[polyVertArray.length] = data[0];
-    polyVertArray[polyVertArray.length] = data[1];
-    polyVertArray[polyVertArray.length] = data[2];
+    // data holds the full per-vertex record [x, y, z, r, g, b, a],
+    // so the tessellated output keeps per-vertex color for interpolation.
+    for (let i = 0; i < data.length; i++) {
+      polyVertArray[polyVertArray.length] = data[i];
+    }
   }
 
   function begincallback(type) {
@@ -1412,7 +1414,19 @@ p5.RendererGL.prototype._initTessy = function initTesselator() {
   }
   // callback for when segments intersect and must be split
   function combinecallback(coords, data, weight) {
-    return [coords[0], coords[1], coords[2]];
+    // keep the intersection coords, but interpolate the color channels
+    // [r, g, b, a] from the contributing vertices using their weights.
+    const result = [coords[0], coords[1], coords[2]];
+    for (let i = 3; i < 7; i++) {
+      let value = 0;
+      for (let j = 0; j < 4; j++) {
+        if (data[j]) {
+          value += weight[j] * data[j][i];
+        }
+      }
+      result[i] = value;
+    }
+    return result;
   }
 
   function edgeCallback(flag) {
@@ -1442,9 +1456,21 @@ p5.RendererGL.prototype._triangulate = function(contours) {
   for (let i = 0; i < contours.length; i++) {
     this._tessy.gluTessBeginContour();
     const contour = contours[i];
-    for (let j = 0; j < contour.length; j += 3) {
+    // each contour vertex is packed as [x, y, z, r, g, b, a] (stride 7);
+    // only the xyz coords drive tessellation, the full record is passed as
+    // data so per-vertex color survives triangulation.
+    for (let j = 0; j < contour.length; j += 7) {
       const coords = [contour[j], contour[j + 1], contour[j + 2]];
-      this._tessy.gluTessVertex(coords, coords);
+      const data = [
+        contour[j],
+        contour[j + 1],
+        contour[j + 2],
+        contour[j + 3],
+        contour[j + 4],
+        contour[j + 5],
+        contour[j + 6]
+      ];
+      this._tessy.gluTessVertex(coords, data);
     }
     this._tessy.gluTessEndContour();
   }

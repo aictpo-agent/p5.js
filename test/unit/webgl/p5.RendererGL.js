@@ -509,4 +509,55 @@ suite('p5.RendererGL', function() {
       });
     });
   });
+
+  suite('per-vertex fill colors in immediate mode', function() {
+    test('beginShape fill colors interpolate across triangulated shape', function() {
+      var renderer = myp5.createCanvas(500, 500, myp5.WEBGL);
+      myp5.noStroke();
+      // Repro from the ticket: a coplanar quad with a per-vertex fill().
+      myp5.beginShape();
+      myp5.fill(100, 100, 20);
+      myp5.vertex(-150, -150);
+      myp5.fill(250);
+      myp5.vertex(150, -150);
+      myp5.fill(200);
+      myp5.vertex(150, 150);
+      myp5.fill(100, 50, 100);
+      myp5.vertex(-150, 150);
+      myp5.endShape(myp5.CLOSE);
+
+      // After triangulation the color buffer must stay length-consistent
+      // with the vertex buffer (4 color channels per vertex).
+      assert.equal(
+        renderer.immediateMode.vertexColors.length,
+        renderer.immediateMode.vertices.length * 4
+      );
+
+      // The lower-right region falls in the second triangle. Before the fix
+      // it rendered flat purple (the last fill 100,50,100); now it must be an
+      // interpolated color, so clearly different from that flat purple.
+      myp5.loadPixels();
+      var lowerRight = myp5.get(375, 375);
+      assert.notDeepEqual(
+        [lowerRight[0], lowerRight[1], lowerRight[2]],
+        [100, 50, 100]
+      );
+    });
+
+    test('single-color beginShape fill keeps a consistent color buffer', function() {
+      var renderer = myp5.createCanvas(100, 100, myp5.WEBGL);
+      myp5.beginShape();
+      myp5.fill(255, 0, 0);
+      myp5.vertex(-20, -20);
+      myp5.vertex(20, -20);
+      myp5.vertex(20, 20);
+      myp5.vertex(-20, 20);
+      myp5.endShape(myp5.CLOSE);
+
+      assert.equal(
+        renderer.immediateMode.vertexColors.length,
+        renderer.immediateMode.vertices.length * 4
+      );
+    });
+  });
 });

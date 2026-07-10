@@ -197,21 +197,48 @@ p5.RendererGL.prototype.endShape = function(
           this.immediateMode._isCoplanar === true)
       ) {
         this.immediateMode.shapeMode = constants.TRIANGLES;
-        const contours = [
-          new Float32Array(this._vToNArray(this.immediateMode.vertices))
-        ];
+        // pack each contour vertex as [x, y, z, r, g, b, a] so the
+        // tessellator can carry per-vertex color through triangulation
+        // and gradients interpolate across the whole filled shape.
+        const contour = [];
+        for (let i = 0; i < this.immediateMode.vertices.length; i++) {
+          const vert = this.immediateMode.vertices[i];
+          contour.push(
+            vert.x,
+            vert.y,
+            vert.z,
+            this.immediateMode.vertexColors[i * 4],
+            this.immediateMode.vertexColors[i * 4 + 1],
+            this.immediateMode.vertexColors[i * 4 + 2],
+            this.immediateMode.vertexColors[i * 4 + 3]
+          );
+        }
+        const contours = [new Float32Array(contour)];
         const polyTriangles = this._triangulate(contours);
+        // rebuild the vertex, color and uv buffers directly from the
+        // tessellated output instead of re-adding via vertex()/curFillColor.
         this.immediateMode.vertices = [];
+        this.immediateMode.vertexColors = [];
+        this.immediateMode.uvCoords = [];
         for (
           let j = 0, polyTriLength = polyTriangles.length;
           j < polyTriLength;
-          j = j + 3
+          j = j + 7
         ) {
-          this.vertex(
-            polyTriangles[j],
-            polyTriangles[j + 1],
-            polyTriangles[j + 2]
+          this.immediateMode.vertices.push(
+            new p5.Vector(
+              polyTriangles[j],
+              polyTriangles[j + 1],
+              polyTriangles[j + 2]
+            )
           );
+          this.immediateMode.vertexColors.push(
+            polyTriangles[j + 3],
+            polyTriangles[j + 4],
+            polyTriangles[j + 5],
+            polyTriangles[j + 6]
+          );
+          this.immediateMode.uvCoords.push(0, 0);
         }
       }
       if (this.immediateMode.vertices.length > 0) {
