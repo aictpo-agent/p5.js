@@ -155,6 +155,35 @@ suite('p5.RendererGL', function() {
       done();
     });
 
+    test('geometry buffers are created regardless of current shader', function(done) {
+      // Regression test: a cached retained-mode geometry must have all of its
+      // render buffers created, even if the shader active at creation time
+      // does not use every attribute. Otherwise switching to a shader that
+      // does use those attributes renders the geometry incorrectly.
+      myp5.createCanvas(100, 100, myp5.WEBGL);
+
+      // a shader that only declares aPosition (no aNormal / aTexCoord)
+      var positionOnlyShader = myp5.createShader(
+        'attribute vec3 aPosition;' +
+          'void main() { gl_Position = vec4(aPosition, 1.0); }',
+        'void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); }'
+      );
+      myp5.shader(positionOnlyShader);
+      myp5.noStroke();
+
+      // creating & caching the sphere geometry must not throw, and the cached
+      // geometry must still get its normal and uv buffers
+      myp5.sphere(50);
+
+      var gId = 'ellipsoid|24|16';
+      var geometry = myp5._renderer.gHash[gId];
+      assert.isObject(geometry, 'sphere geometry should be cached');
+      assert.isOk(geometry.normalBuffer, 'normalBuffer should be created');
+      assert.isOk(geometry.uvBuffer, 'uvBuffer should be created');
+      assert.isOk(geometry.vertexBuffer, 'vertexBuffer should be created');
+      done();
+    });
+
     test('push/pop builds/unbuilds stack properly', function(done) {
       myp5.createCanvas(100, 100, myp5.WEBGL);
       var col1 = myp5.color(255, 0, 0);
